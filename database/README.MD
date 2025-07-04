@@ -35,7 +35,7 @@ cd database
 python3 run_migrations.py
 ```
 This script executes raw SQL files from the tables/ folder.
-**Flyway Note**
+**Flyway Note:**
 We are in the process of finalizing Flyway support. For now, the following is not yet functional due to configuration issues:
 ```
 run_migrations_with_flyway.py
