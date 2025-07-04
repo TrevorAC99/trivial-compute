@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
-import { Game } from './game/game';
-import { Editor } from './editor/editor';
+import { Game } from './pages/game/game';
+import { Editor } from './pages/editor/editor';
 
 export const routes: Routes = [
   {
