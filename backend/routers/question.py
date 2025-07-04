@@ -1,17 +1,17 @@
 """
-question.py
+question-service.py
 
-FastAPI router module for question-related endpoints.
+FastAPI router module for question-service-related endpoints.
 
 Provides CRUD operations for questions, including creation, retrieval,
-updating, and deletion of question entities with optional media attachments.
+updating, and deletion of question-service entities with optional media attachments.
 
 Endpoints:
-- POST   /questions/           : Create a new question
+- POST   /questions/           : Create a new question-service
 - GET    /questions            : Retrieve all questions
-- GET    /questions/{id}       : Retrieve a question by ID
-- PUT    /questions/{id}       : Update a question by ID
-- DELETE /questions/{id}       : Delete a question by ID
+- GET    /questions/{id}       : Retrieve a question-service by ID
+- PUT    /questions/{id}       : Update a question-service by ID
+- DELETE /questions/{id}       : Delete a question-service by ID
 """
 
 from fastapi import APIRouter, HTTPException, status
@@ -28,13 +28,14 @@ async def create_question(
     service: QuestionServiceType
 ) -> Dict[str, int]:
     """
-    Create a new question with text, answer, category, and optional media_url.
+    Create a new question-service with text, answer, category-service, and optional media_url.
     """
     question_id = await service.create_question(
         category_id=payload.category_id,
         question_text=payload.question_text,
         answer=payload.answer,
         type=payload.type,
+        difficulty=payload.difficulty,
         media_url=payload.media_url
     )
     return {"id": question_id}
@@ -57,7 +58,7 @@ async def get_question_by_id(
     service: QuestionServiceType
 ) -> QuestionResponse:
     """
-    Retrieve a single question by its ID.
+    Retrieve a single question-service by its ID.
     """
     question = await service.get_question_by_id(question_id)
     if not question:
@@ -74,7 +75,7 @@ async def update_question(
     service: QuestionServiceType
 ) -> Dict[str, str]:
     """
-    Update question fields.
+    Update question-service fields.
     """
     existing = await service.get_question_by_id(question_id)
     if not existing:
@@ -109,7 +110,7 @@ async def delete_question(
     service: QuestionServiceType
 ) -> Dict[str, str]:
     """
-    Delete a question by its ID.
+    Delete a question-service by its ID.
     """
     existing = await service.get_question_by_id(question_id)
     if not existing:

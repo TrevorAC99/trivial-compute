@@ -1,11 +1,11 @@
 """
-category.py
+category-service.py
 
 Defines the dependency provider for the CategoryService to be used
 with FastAPI's dependency injection system.
 
 This module sets up a singleton Database instance and a CategoryService
-wrapper class that FastAPI routes can depend on for accessing category
+wrapper class that FastAPI routes can depend on for accessing category-service
 business logic.
 
 Exports:

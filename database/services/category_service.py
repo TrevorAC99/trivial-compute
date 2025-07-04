@@ -1,13 +1,13 @@
 """
 category_service.py
 
-Provides the CategoryService class for managing category-related
+Provides the CategoryService class for managing category-service-related
 database operations. This service handles creating, retrieving,
-updating, and deleting category records using asynchronous
+updating, and deleting category-service records using asynchronous
 PostgreSQL queries via the provided Database connection.
 
 Intended for use in business logic or API endpoints requiring
-category data management.
+category-service data management.
 """
 
 from typing import List, Dict, Any
@@ -16,7 +16,7 @@ from database.connection.db import Database
 
 class CategoryService:
   """
-  Service class encapsulating all category-related database operations.
+  Service class encapsulating all category-service-related database operations.
 
   Methods include:
   - create_category
@@ -36,11 +36,11 @@ class CategoryService:
 
   async def create_category(self, name: str, color: str) -> int:
     """
-    Insert a new category into the database.
+    Insert a new category-service into the database.
 
-    :param name: The name of the category.
-    :param color: The color associated with the category.
-    :return: The ID of the newly created category.
+    :param name: The name of the category-service.
+    :param color: The color associated with the category-service.
+    :return: The ID of the newly created category-service.
     """
     query = """
             INSERT INTO categories (name, color)
@@ -53,7 +53,7 @@ class CategoryService:
     """
     Retrieve all categories from the database.
 
-    :return: A list of dictionaries representing each category.
+    :return: A list of dictionaries representing each category-service.
     """
     query = "SELECT * FROM categories ORDER BY id;"
     rows = await self.db.fetch_all(query)
@@ -61,11 +61,11 @@ class CategoryService:
 
   async def update_category(self, category_id: int, name: str, color: str) -> str:
     """
-    Update the name and color of an existing category.
+    Update the name and color of an existing category-service.
 
-    :param category_id: The ID of the category to update.
-    :param name: The new name for the category.
-    :param color: The new color for the category.
+    :param category_id: The ID of the category-service to update.
+    :param name: The new name for the category-service.
+    :param color: The new color for the category-service.
     :return: A string indicating the result (e.g., "UPDATE 1").
     """
     query = """
@@ -78,9 +78,9 @@ class CategoryService:
 
   async def delete_category(self, category_id: int) -> str:
     """
-    Delete a category by its ID.
+    Delete a category-service by its ID.
 
-    :param category_id: The ID of the category to delete.
+    :param category_id: The ID of the category-service to delete.
     :return: A string indicating the result (e.g., "DELETE 1").
     """
     query = "DELETE FROM categories WHERE id = $1;"
@@ -88,10 +88,10 @@ class CategoryService:
 
   async def get_category_by_id(self, category_id: int) -> Dict[str, Any]:
     """
-    Retrieve a category by its ID.
+    Retrieve a category-service by its ID.
 
-    :param category_id: The ID of the category to fetch.
-    :return: A dictionary of the category data, or None if not found.
+    :param category_id: The ID of the category-service to fetch.
+    :return: A dictionary of the category-service data, or None if not found.
     """
     query = "SELECT * FROM categories WHERE id = $1;"
     row = await self.db.fetch_one(query, category_id)

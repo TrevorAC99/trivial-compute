@@ -9,26 +9,16 @@ and tags for modular API organization.
 """
 
 from fastapi import FastAPI
+from .lifecycles import on_startup, on_shutdown
 from .routers import home, category, question
-from database.connection.db import db
+from .middleware import setup_cors
 
 app = FastAPI(title="Trivial Compute")
 
+setup_cors(app)
 
-@app.on_event("startup")
-async def startup():
-    """
-    Connect to the database when the application starts.
-    """
-    await db.connect()
-
-@app.on_event("shutdown")
-async def shutdown():
-    """
-    Disconnect from the database when the application shuts down.
-    """
-    await db.disconnect()
-
+app.on_event("startup")(on_startup)    # Register startup event handler
+app.on_event("shutdown")(on_shutdown)  # Register shutdown event handler
 
 # Include home router
 app.include_router(
@@ -37,14 +27,14 @@ app.include_router(
     tags=["Home"]
 )
 
-# Include category router
+# Include category-service router
 app.include_router(
     category.router,
     prefix="/categories",
     tags=["Category"]
 )
 
-# Include question router
+# Include question-service router
 app.include_router(
     question.router,
     prefix="/questions",

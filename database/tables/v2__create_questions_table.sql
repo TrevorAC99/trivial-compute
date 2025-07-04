@@ -8,6 +8,6 @@ CREATE TABLE IF NOT EXISTS questions (
     media_url TEXT,  -- optional: convenience access to primary media
     answer TEXT NOT NULL,
     type VARCHAR(20) CHECK (type IN ('multiple_choice', 'free_response')) NOT NULL,
-    difficulty VARCHAR(20),
+    difficulty VARCHAR(20) CHECK (difficulty IN ('easy', 'medium', 'hard')) NOT NULL,
     is_active BOOLEAN DEFAULT TRUE
 );
