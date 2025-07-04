@@ -34,7 +34,7 @@ Use the provided Python script to run migrations that apply your schema to the d
 cd database
 python3 run_migrations.py
 ```
-This script executes raw SQL files from the sql/ folder.
+This script executes raw SQL files from the tables/ folder.
 **Flyway Note**
 We are in the process of finalizing Flyway support. For now, the following is not yet functional due to configuration issues:
 ```
