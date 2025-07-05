@@ -1,4 +1,4 @@
-<app-board [players]="players()" [currentPlayerId]="1" [validMoveOptions]="[{x: 0, y: 1}]" (boardClick)="onBoardClick($event)"></app-board>
+<app-board [players]="players()" [currentPlayerId]="currentPlayerId()" [validMoveOptions]="validMoveOptions()" (boardClick)="onBoardClick($event)"></app-board>
 
 <!-- @for (player of players; track player) {
     {{ player.name }}

@@ -9,8 +9,7 @@ import { PlayScreen } from './play-screen/play-screen';
   styleUrl: './game.scss'
 })
 export class Game {
-  playersSignal = signal(['Anthony', 'Lemech', 'Steve', 'Trevor']);
-  players: string[] = ['Anthony', 'Lemech', 'Steve', 'Trevor'];
+  players = signal(['Anthony', 'Lemech', 'Steve', 'Trevor']);
   playerName: string = '';
 
   playing: boolean = true;
