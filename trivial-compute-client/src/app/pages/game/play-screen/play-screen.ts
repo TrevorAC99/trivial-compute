@@ -216,28 +216,37 @@ function drawChipSquare(ctx: CanvasRenderingContext2D, player: Player, relX: num
   const { squareSize, halfSquareSize } = boardSize;
   const chipSquareX = squareSize * (2 + relX * 4);
   const chipSquareY = squareSize * (2 + relY * 4);
-  if (player.chips.has(Category.Red)) {
+
+  ctx.fillStyle = player.color;
+  ctx.fillRect(chipSquareX - squareSize * 0.25, chipSquareY - squareSize * 0.25, squareSize * 1.5, squareSize * 1.5)
+  ctx.strokeRect(chipSquareX - squareSize * 0.25, chipSquareY - squareSize * 0.25, squareSize * 1.5, squareSize * 1.5)
+  
+  if (player.chips.has(Category.Red))
     ctx.fillStyle = Color.Red;
-    ctx.fillRect(chipSquareX, chipSquareY, halfSquareSize, halfSquareSize);
-  }
+  else
+    ctx.fillStyle = 'white';
+  ctx.fillRect(chipSquareX, chipSquareY, halfSquareSize, halfSquareSize);
   ctx.strokeRect(chipSquareX, chipSquareY, halfSquareSize, halfSquareSize);
 
-  if (player.chips.has(Category.Yellow)) {
+  if (player.chips.has(Category.Yellow))
     ctx.fillStyle = Color.Yellow;
-    ctx.fillRect(chipSquareX + halfSquareSize, chipSquareY, halfSquareSize, halfSquareSize);
-  }
+  else
+    ctx.fillStyle = 'white';
+  ctx.fillRect(chipSquareX + halfSquareSize, chipSquareY, halfSquareSize, halfSquareSize);
   ctx.strokeRect(chipSquareX + halfSquareSize, chipSquareY, halfSquareSize, halfSquareSize);
 
-  if (player.chips.has(Category.Green)) {
+  if (player.chips.has(Category.Green))
     ctx.fillStyle = Color.Green;
-    ctx.fillRect(chipSquareX, chipSquareY + halfSquareSize, halfSquareSize, halfSquareSize);
-  }
+  else
+    ctx.fillStyle = 'white';
+  ctx.fillRect(chipSquareX, chipSquareY + halfSquareSize, halfSquareSize, halfSquareSize);
   ctx.strokeRect(chipSquareX, chipSquareY + halfSquareSize, halfSquareSize, halfSquareSize);
 
-  if (player.chips.has(Category.Blue)) {
+  if (player.chips.has(Category.Blue))
     ctx.fillStyle = Color.Blue;
-    ctx.fillRect(chipSquareX + halfSquareSize, chipSquareY + halfSquareSize, halfSquareSize, halfSquareSize);
-  }
+  else
+    ctx.fillStyle = 'white';
+  ctx.fillRect(chipSquareX + halfSquareSize, chipSquareY + halfSquareSize, halfSquareSize, halfSquareSize);
   ctx.strokeRect(chipSquareX + halfSquareSize, chipSquareY + halfSquareSize, halfSquareSize, halfSquareSize);
 }
 
