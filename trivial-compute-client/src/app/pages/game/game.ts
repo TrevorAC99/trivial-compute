@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PlayScreen } from './play-screen/play-screen';
 
@@ -9,6 +9,7 @@ import { PlayScreen } from './play-screen/play-screen';
   styleUrl: './game.scss'
 })
 export class Game {
+  playersSignal = signal(['Anthony', 'Lemech', 'Steve', 'Trevor']);
   players: string[] = ['Anthony', 'Lemech', 'Steve', 'Trevor'];
   playerName: string = '';
 
