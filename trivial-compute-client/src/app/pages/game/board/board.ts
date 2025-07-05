@@ -81,6 +81,9 @@ export class Board {
     const tau = 2 * Math.PI;
     const lineWidth = 4;
     ctx.lineWidth = lineWidth;
+    ctx.textRendering = "optimizeLegibility";
+
+    ctx.clearRect(0, 0, this.gameBoard.width, this.gameBoard.height);
 
     // Draw each of the squares, first the color fill then the outline
     for (let x = 0; x < 9; x++) {
@@ -130,12 +133,12 @@ export class Board {
       ctx.stroke(circle);
 
       // Player Name
-      ctx.lineWidth = lineWidth;
       ctx.fillStyle = 'black';
       ctx.font = '24px sans-serif';
       ctx.fillText(player.name, squareSize * (2.5 + relX * 4), squareSize * (1.5 + relY * 4));
 
       // Chip "Inventory"
+      ctx.lineWidth = lineWidth;
       this.drawChipSquare(player, relX, relY);
     });
 
@@ -148,6 +151,7 @@ export class Board {
       const dotRadius = circleRadius / 2;
       dot.arc((x + 0.5) * squareSize, (y + 0.5) * squareSize, dotRadius, 0, 2 * Math.PI);
 
+      ctx.lineWidth = 3;
       ctx.strokeStyle = 'black';
       ctx.stroke(circle);
       ctx.fillStyle = 'black';
