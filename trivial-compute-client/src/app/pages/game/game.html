@@ -1,6 +1,3 @@
-<p>game works!</p>
-
-@for (player of players; track player) {
-  <div>{{ player }}</div>
+@if (playing) {
+  <app-play-screen [players]="players"></app-play-screen>
 }
-<input type="text" />

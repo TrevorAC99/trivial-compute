@@ -1,13 +1,16 @@
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PlayScreen } from './play-screen/play-screen';
 
 @Component({
   selector: 'app-game',
-  imports: [FormsModule],
+  imports: [FormsModule, PlayScreen],
   templateUrl: './game.html',
   styleUrl: './game.scss'
 })
 export class Game {
-  players: string[] = [];
+  players: string[] = ['Anthony', 'Lemech', 'Steve', 'Trevor'];
   playerName: string = '';
+
+  playing: boolean = true;
 }
