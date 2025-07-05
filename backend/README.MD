@@ -49,7 +49,8 @@ Create a .env file inside the /database folder with the following variables:
 - **FLYWAY_DATABASE_URL**=jdbc:postgresql://localhost:5432/database_name
 
 Replace user, password, and database_name with your actual database credentials and name.
-Database Migrations
+
+### Database Migrations
 
 Use the provided Python script to run migrations that apply your schema to the database:
 
