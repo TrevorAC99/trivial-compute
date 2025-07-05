@@ -7,7 +7,7 @@ import { Component, ElementRef, Input, viewChild, ViewChild } from '@angular/cor
   styleUrl: './play-screen.scss'
 })
 export class PlayScreen {
-  boardSize: BoardSize = boardSize(80);
+  boardSize!: BoardSize;
 
   @Input('players') playerNames!: string[];
 
@@ -52,16 +52,33 @@ export class PlayScreen {
     this.players[3].chips.add(Category.Blue);
 
     this.gameBoard = this.gameBoardRef().nativeElement;
-    this.gameBoard.height = this.boardSize.squareSize * 9;
-    this.gameBoard.width = this.boardSize.squareSize * 9;
-    this.gameBoardCtx = this.gameBoard.getContext('2d')!;
-    drawBoard(this.gameBoardCtx, this.boardSize, this.players);
+  
+    this.setBoardSize(80);
   }
 
   onBoardClick(event: MouseEvent) {
     const boardX = Math.floor(event.offsetX / this.boardSize.squareSize);
     const boardY = Math.floor(event.offsetY / this.boardSize.squareSize);
     console.log(`Click at ${boardX}, ${boardY}`);
+  }
+
+  increaseBoardSize() {
+    this.setBoardSize(this.boardSize.squareSize + 8);
+  }
+
+  decreaseBoardSize() {
+    if (this.boardSize.squareSize > 40)
+      this.setBoardSize(this.boardSize.squareSize - 8);
+  }
+
+  private setBoardSize(squareSize: number) {
+    this.boardSize = boardSize(squareSize);
+    // Clear d6 cache to allow them to be recomputed
+    d6Cache.clear();
+    this.gameBoard.height = this.boardSize.squareSize * 9;
+    this.gameBoard.width = this.boardSize.squareSize * 9;
+    this.gameBoardCtx = this.gameBoard.getContext('2d')!;
+    drawBoard(this.gameBoardCtx, this.boardSize, this.players);
   }
 }
 
@@ -71,6 +88,8 @@ function drawBoard(ctx: CanvasRenderingContext2D, boardSize: BoardSize, players:
   const tau = 2 * Math.PI;
   const lineWidth = 4;
   ctx.lineWidth = lineWidth;
+
+  // Draw each of the squares, first the color fill then the outline
   for (let x = 0; x < 9; x++) {
     for (let y = 0; y < 9; y++) {
       let square = boardColors[y][x];
@@ -80,6 +99,7 @@ function drawBoard(ctx: CanvasRenderingContext2D, boardSize: BoardSize, players:
       ctx.strokeRect(squareSize * x, squareSize * y, squareSize, squareSize);
     }
   }
+  // Draw a rectangle around the whole board so the outer edges don't look too thin.
   ctx.lineWidth = lineWidth * 2;
   ctx.strokeRect(0, 0, squareSize * 9, squareSize * 9);
 
@@ -90,20 +110,24 @@ function drawBoard(ctx: CanvasRenderingContext2D, boardSize: BoardSize, players:
   ctx.fillStyle = 'black';
   ctx.font = '24px sans-serif';
 
+  // HQs
   ctx.fillText('HQ', squareSize * (4.5), squareSize * (0.5));
   ctx.fillText('HQ', squareSize * (0.5), squareSize * (4.5));
   ctx.fillText('HQ', squareSize * (8.5), squareSize * (4.5));
   ctx.fillText('HQ', squareSize * (4.5), squareSize * (8.5));
 
+  // Dice in the corners
   drawCornerD6(ctx, 0, 0, boardSize);
   drawCornerD6(ctx, 8, 0, boardSize);
   drawCornerD6(ctx, 0, 8, boardSize);
   drawCornerD6(ctx, 8, 8, boardSize);
 
+
   players.forEach((player, index) => {
     let relX = index % 2;
     let relY = index >> 1;
 
+    // Player pawns
     const circle = new Path2D();
     circle.arc((0.25 + (relX * 0.5) + player.x) * squareSize, (0.25 + (relY * 0.5) + player.y) * squareSize, quarterSquare, 0, tau);
     ctx.fillStyle = player.color;
@@ -111,16 +135,25 @@ function drawBoard(ctx: CanvasRenderingContext2D, boardSize: BoardSize, players:
     ctx.lineWidth = lineWidth * 0.5;
     ctx.stroke(circle);
 
+    // Player Name
     ctx.lineWidth = lineWidth;
     ctx.fillStyle = 'black';
     ctx.font = '24px sans-serif';
     ctx.fillText(player.name, squareSize * (2.5 + relX * 4), squareSize * (1.5 + relY * 4));
 
+    // Chip "Inventory"
     drawChipSquare(ctx, player, relX, relY, boardSize);
   });
 }
 
-function getD6aFn(boardX: number, boardY: number, boardSize: BoardSize) {
+/**
+ * Factory for functions that draw dice in the corners
+ * @param boardX X axis grid index (0-8)
+ * @param boardY Y axis grid index (0-8)
+ * @param boardSize 
+ * @returns A cacheable function that will draw a d6 on its 6 side in the specified grid square.
+ */
+function getD6aFn(boardX: number, boardY: number, boardSize: BoardSize): (ctx: CanvasRenderingContext2D) => void {
   const { squareSize, halfSquareSize, quarterSquareSize } = boardSize;
   const rectX = (0.25 + boardX) * squareSize;
   const rectY = (0.25 + boardY) * squareSize;
@@ -153,6 +186,14 @@ function getD6aFn(boardX: number, boardY: number, boardSize: BoardSize) {
   };
 }
 const d6Cache = new Map<number, (ctx: CanvasRenderingContext2D) => void>();
+
+/**
+ * Draws a d6 on its 6 side in the specified grid square
+ * @param ctx Rendering context
+ * @param boardX X axis grid index (0-8)
+ * @param boardY Y axis grid index (0-8)
+ * @param boardSize 
+ */
 function drawCornerD6(ctx: CanvasRenderingContext2D, boardX: number, boardY: number, boardSize: BoardSize) {
   // Since the dots are always in the same place, we can cache so we don't need to recalculate the dots every time.
   const key = boardX + boardY * 9;
@@ -163,6 +204,14 @@ function drawCornerD6(ctx: CanvasRenderingContext2D, boardX: number, boardY: num
   d6Cache.get(key)!(ctx);
 }
 
+/**
+ * Draws the chip "inventory" for a player
+ * @param ctx Rendering context
+ * @param player 
+ * @param relX 
+ * @param relY 
+ * @param boardSize 
+ */
 function drawChipSquare(ctx: CanvasRenderingContext2D, player: Player, relX: number, relY: number, boardSize: BoardSize) {
   const { squareSize, halfSquareSize } = boardSize;
   const chipSquareX = squareSize * (2 + relX * 4);

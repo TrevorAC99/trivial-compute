@@ -1,4 +1,6 @@
 <canvas #gameBoard (click)="onBoardClick($event)"></canvas>
+<button (click)="increaseBoardSize()">Bigger</button>
+<button (click)="decreaseBoardSize()">Smaller</button>
 
 <!-- @for (player of players; track player) {
     {{ player.name }}
