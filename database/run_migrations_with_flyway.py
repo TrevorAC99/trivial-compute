@@ -18,13 +18,25 @@ import subprocess
 import os
 from dotenv import load_dotenv
 
-# Load environment variables from .env (e.g., DATABASE_URL)
 load_dotenv()
 
 def run_flyway():
-    """Run Flyway migrations and handle output."""
-    print("Running Flyway migrations...")
-    result = subprocess.run(["flyway", "migrate"], capture_output=True, text=True)
+    """Run Flyway migrations with just FLYWAY_DATABASE_URL."""
+    db_url = os.getenv("FLYWAY_DATABASE_URL")
+    if not db_url:
+        print("FLYWAY_DATABASE_URL is not set.")
+        exit(1)
+
+    print(f"Running Flyway migrations using URL: {db_url}")
+
+    result = subprocess.run([
+        "flyway",
+        f"-url={db_url}",
+        "-locations=filesystem:./tables",
+        "-validateMigrationNaming=true",
+        "migrate"
+    ], capture_output=True, text=True)
+
     print(result.stdout)
     if result.returncode != 0:
         print(result.stderr)

@@ -45,8 +45,8 @@ This setup assumes that PostgreSQL is installed on your local machine if you int
 
 Create a .env file inside the /database folder with the following variables:
 
-- **DATABASE_URL**=postgresql://user:password@localhost:5432/database_name
-- **FLYWAY_DATABASE_URL**=jdbc:postgresql://localhost:5432/database_name
+- **DATABASE_URL**=postgresql://user:password@host:port/database_name
+- **FLYWAY_DATABASE_URL**=jdbc:postgresql://host:port/database?user=user&password=password&sslmode=require
 
 Replace user, password, and database_name with your actual database credentials and name.
 
@@ -59,9 +59,11 @@ cd database
 python3 run_migrations.py
 ```
 This script executes raw SQL files from the tables/ folder.
-**Flyway Note:**
-We are in the process of finalizing Flyway support. For now, the following is not yet functional due to configuration issues:
+
+To run migrations with Flyway and enable consistent tracking and versioning across environments:
+
 ```
+cd database
 run_migrations_with_flyway.py
 ```
 
