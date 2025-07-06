@@ -43,8 +43,8 @@ export class Board implements OnInit, OnDestroy {
   }
 
   onBoardClick(event: MouseEvent) {
-    const x = Math.floor(event.offsetX / this.boardSize.squareSize);
-    const y = Math.floor(event.offsetY / this.boardSize.squareSize);
+    const x = Math.floor(event.offsetX * 2 / this.boardSize.squareSize);
+    const y = Math.floor(event.offsetY * 2 / this.boardSize.squareSize);
     this.boardClick.emit({ x, y });
   }
 
