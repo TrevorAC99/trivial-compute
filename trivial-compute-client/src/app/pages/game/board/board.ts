@@ -83,7 +83,7 @@ export class Board implements OnInit, OnDestroy {
 
   private draw(time: number) {
     const { ctx, boardSize, players} = this;
-    const { squareSize, lineWidth } = boardSize;
+    const { squareSize, lineWidth, fontSize } = boardSize;
     ctx.lineWidth = lineWidth;
 
     ctx.clearRect(0, 0, this.gameBoard.width, this.gameBoard.height);
@@ -107,7 +107,7 @@ export class Board implements OnInit, OnDestroy {
     ctx.textBaseline = 'middle';
 
     ctx.fillStyle = 'black';
-    ctx.font = '48px sans-serif';
+    ctx.font = `${fontSize}px sans-serif`;
 
     // Add HQ text
     ctx.fillText('HQ', squareSize * (4.5), squareSize * (0.5));
@@ -158,7 +158,7 @@ export class Board implements OnInit, OnDestroy {
 
   private drawPlayer(player: Player, relX: number, relY: number, time: number) {
     const { ctx, boardSize } = this;
-    const { squareSize, quarterSquareSize, lineWidth } = boardSize;
+    const { squareSize, quarterSquareSize, lineWidth, fontSize } = boardSize;
     // Player pawns
     const circle = new Path2D();
     let radius = quarterSquareSize;
@@ -172,7 +172,7 @@ export class Board implements OnInit, OnDestroy {
 
     // Player Name
     ctx.fillStyle = 'black';
-    ctx.font = '48px sans-serif';
+    ctx.font = `${fontSize}px sans-serif`;
     let name = player.name;
     if (this.currentPlayerId() === player.id) name = '★ ' + name + ' ★';
     ctx.fillText(name, squareSize * (2.5 + relX * 4), squareSize * (1.5 + relY * 4));
@@ -304,6 +304,7 @@ function boardSize(squareSize: number): BoardSize {
     halfSquareSize: squareSize / 2,
     quarterSquareSize: squareSize / 4,
     lineWidth: squareSize / 20,
+    fontSize: squareSize * 0.35,
   }
 }
 
@@ -312,4 +313,5 @@ interface BoardSize {
   halfSquareSize: number;
   quarterSquareSize: number;
   lineWidth: number;
+  fontSize: number;
 }
