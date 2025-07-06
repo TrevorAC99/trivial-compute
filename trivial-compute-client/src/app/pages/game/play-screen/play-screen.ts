@@ -1,6 +1,6 @@
 import { Component, input, signal } from '@angular/core';
 import { Board } from '../board/board';
-import { Player, Color, GridCoordinate } from '../common';
+import { Player, Color, GridCoordinate, BoardClickEvent } from '../common';
 
 @Component({
   selector: 'app-play-screen',
@@ -24,11 +24,11 @@ export class PlayScreen {
     }
   });
 
-  currentPlayerId = signal<number | null>(1); // Currently dummy value
+  currentPlayerId = signal<number | null>(0); // Currently dummy value
   validMoveOptions = signal<GridCoordinate[]>([{x: 0, y: 1}]); // Currently dummy value
 
-  onBoardClick(event: GridCoordinate) {
-    console.log(`Click event on square ${event.x}, ${event.y}`);
+  onBoardClick(event: BoardClickEvent) {
+    console.log(`Click event on square ${event.x}, ${event.y}, ${event.horizontal}, ${event.vertical}`);
   }
 }
 

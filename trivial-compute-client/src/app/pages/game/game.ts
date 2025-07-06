@@ -1,16 +1,31 @@
 import { Component, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PlayScreen } from './play-screen/play-screen';
 
 @Component({
   selector: 'app-game',
-  imports: [FormsModule, PlayScreen],
+  imports: [PlayScreen, ReactiveFormsModule],
   templateUrl: './game.html',
   styleUrl: './game.scss'
 })
 export class Game {
   players = signal(['Anthony', 'Lemech', 'Steve', 'Trevor']);
-  playerName: string = '';
+  formGroup = new FormGroup({
+    playerName: new FormControl('', Validators.required),
+  });
 
-  playing: boolean = true;
+  playing: boolean = false;
+  
+  removePlayer(removeAt: number) {
+    this.players.update((players) => players.filter((_, index) => index !== removeAt));
+  }
+
+  addPlayer() {
+    const addingPlayer = this.formGroup.controls.playerName.value;
+
+    if (addingPlayer)
+      this.players.set([...this.players(), addingPlayer])
+
+    this.formGroup.controls.playerName.setValue('');
+  }
 }

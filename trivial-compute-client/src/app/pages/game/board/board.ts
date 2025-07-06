@@ -1,5 +1,5 @@
 import { Component, ElementRef, input, OnDestroy, OnInit, output, viewChild } from '@angular/core';
-import { Category, Color, Player, GridCoordinate } from '../common';
+import { Category, Color, Player, GridCoordinate, BoardClickEvent } from '../common';
 
 @Component({
   selector: 'app-board',
@@ -19,16 +19,22 @@ export class Board implements OnInit, OnDestroy {
   currentPlayerId = input<number | null>();
   validMoveOptions = input<GridCoordinate[]>([]);
 
-  boardClick = output<GridCoordinate>();
+  boardClick = output<BoardClickEvent>();
 
   ngOnInit() {
     // Just for testing
     this.players()[0].chips.add(Category.Red);
     this.players()[0].chips.add(Category.Blue);
-    this.players()[1].chips.add(Category.Yellow);
-    this.players()[1].chips.add(Category.Green);
-    this.players()[2].chips.add(Category.Green);
-    this.players()[3].chips.add(Category.Blue);
+    if (this.players().length >= 2) {
+      this.players()[1].chips.add(Category.Yellow);
+      this.players()[1].chips.add(Category.Green);
+    }
+    if (this.players().length >= 3) {
+      this.players()[2].chips.add(Category.Green);
+    }
+    if (this.players().length >= 4) {
+      this.players()[3].chips.add(Category.Blue);
+    }
 
     this.gameBoard = this.gameBoardRef().nativeElement;
     this.ctx = this.gameBoard.getContext('2d')!;
@@ -43,9 +49,13 @@ export class Board implements OnInit, OnDestroy {
   }
 
   onBoardClick(event: MouseEvent) {
-    const x = Math.floor(event.offsetX * 2 / this.boardSize.squareSize);
-    const y = Math.floor(event.offsetY * 2 / this.boardSize.squareSize);
-    this.boardClick.emit({ x, y });
+    const { squareSize } = this.boardSize
+    const x = Math.floor(event.offsetX * 2 / squareSize);
+    const y = Math.floor(event.offsetY * 2 / squareSize);
+    const horizontal = (event.offsetX * 2) < ((x + 0.5) * squareSize) ? 'left' : 'right';
+    const vertical = (event.offsetY * 2) < ((y + 0.5) * squareSize) ? 'top' : 'bottom';
+
+    this.boardClick.emit({ x, y, horizontal, vertical });
   }
 
   start() {

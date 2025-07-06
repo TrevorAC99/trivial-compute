@@ -1,3 +1,17 @@
-@if (playing) {
+@if (!playing) {
+  @for (player of players(); track $index) {
+    <div style="display: flex; flex-direction: row;">
+      <button (click)="removePlayer($index)">X</button>
+      <div>{{ player }}</div>
+    </div>
+  }
+  <form [formGroup]="formGroup" (ngSubmit)="addPlayer()">
+    <label for="playerName">Name: </label>
+    <input id="playerName" type="text" formControlName="playerName" required>
+    <button type="submit" [disabled]="!formGroup.valid || (players().length === 4)">Add</button>
+  </form>
+  <button (click)="playing = true" [disabled]="players().length < 1">Start</button>
+}
+@else {
   <app-play-screen [players]="players()"></app-play-screen>
 }

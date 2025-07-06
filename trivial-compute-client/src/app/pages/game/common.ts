@@ -25,3 +25,8 @@ export interface GridCoordinate {
   x: number;
   y: number;
 }
+
+export interface BoardClickEvent extends GridCoordinate {
+  horizontal: 'left' | 'right';
+  vertical: 'top' | 'bottom';
+}
