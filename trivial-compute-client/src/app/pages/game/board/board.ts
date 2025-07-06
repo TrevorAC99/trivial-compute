@@ -1,4 +1,4 @@
-import { Component, ElementRef, input, output, viewChild } from '@angular/core';
+import { Component, ElementRef, input, OnDestroy, OnInit, output, viewChild } from '@angular/core';
 import { Category, Color, Player, GridCoordinate } from '../common';
 
 @Component({
@@ -7,9 +7,9 @@ import { Category, Color, Player, GridCoordinate } from '../common';
   templateUrl: './board.html',
   styleUrl: './board.scss'
 })
-export class Board {
+export class Board implements OnInit, OnDestroy {
   frameRequestHandle?: number;
-  boardSize: BoardSize = boardSize(80);
+  boardSize!: BoardSize;
 
   gameBoardRef = viewChild.required<ElementRef<HTMLCanvasElement>>('gameBoard');
   gameBoard!: HTMLCanvasElement;
@@ -33,7 +33,7 @@ export class Board {
     this.gameBoard = this.gameBoardRef().nativeElement;
     this.ctx = this.gameBoard.getContext('2d')!;
   
-    this.setBoardSize(80);
+    this.setBoardSize(160);
 
     this.start();
   }
@@ -75,17 +75,17 @@ export class Board {
     this.boardSize = boardSize(squareSize);
     // Clear d6 cache to allow them to be recomputed
     d6Cache.clear();
+    this.gameBoard.style.height = `${squareSize * 9 / 2}px`;
+    this.gameBoard.style.width = `${squareSize * 9 / 2}px`;
     this.gameBoard.height = this.boardSize.squareSize * 9;
     this.gameBoard.width = this.boardSize.squareSize * 9;
   }
 
   private draw(time: DOMHighResTimeStamp) {
     const { ctx, boardSize, players} = this;
-    const { squareSize, halfSquareSize, quarterSquareSize } = boardSize;
+    const { squareSize, halfSquareSize, quarterSquareSize, lineWidth } = boardSize;
     const tau = 2 * Math.PI;
-    const lineWidth = 4;
     ctx.lineWidth = lineWidth;
-    ctx.textRendering = "optimizeLegibility";
 
     ctx.clearRect(0, 0, this.gameBoard.width, this.gameBoard.height);
 
@@ -108,7 +108,7 @@ export class Board {
     ctx.textBaseline = 'middle';
 
     ctx.fillStyle = 'black';
-    ctx.font = '24px sans-serif';
+    ctx.font = '48px sans-serif';
 
     // Add HQ text
     ctx.fillText('HQ', squareSize * (4.5), squareSize * (0.5));
@@ -129,7 +129,8 @@ export class Board {
       // Player pawns
       const circle = new Path2D();
       let radius = quarterSquareSize;
-      if (this.currentPlayerId() === player.id) radius += Math.sin(time / 300) * 1.2;
+      if (this.currentPlayerId() === player.id)
+        radius = quarterSquareSize * 0.75 + (Math.sin(time / 300) / 2 + 0.5) * quarterSquareSize * 0.25;
       circle.arc((0.25 + (relX * 0.5) + player.x) * squareSize, (0.25 + (relY * 0.5) + player.y) * squareSize, radius, 0, tau);
       ctx.fillStyle = player.color;
       ctx.fill(circle);
@@ -138,8 +139,10 @@ export class Board {
 
       // Player Name
       ctx.fillStyle = 'black';
-      ctx.font = '24px sans-serif';
-      ctx.fillText(player.name, squareSize * (2.5 + relX * 4), squareSize * (1.5 + relY * 4));
+      ctx.font = '48px sans-serif';
+      let name = player.name;
+      if (this.currentPlayerId() === player.id) name = '★ ' + name + ' ★';
+      ctx.fillText(name, squareSize * (2.5 + relX * 4), squareSize * (1.5 + relY * 4));
 
       // Chip "Inventory"
       ctx.lineWidth = lineWidth;
@@ -148,14 +151,14 @@ export class Board {
 
     this.validMoveOptions().forEach(({x, y}) => {
       const circle = new Path2D();
-      const circleRadius = squareSize * 0.25 + squareSize * 0.25 * (Math.sin(time / 300) / 2 + 0.5);
+      const circleRadius = squareSize * 0.25 + squareSize * 0.25 * (Math.sin(time / 300) / 3 + 0.5);
       circle.arc((x + 0.5) * squareSize, (y + 0.5) * squareSize, circleRadius, 0, 2 * Math.PI);
 
       const dot = new Path2D();
       const dotRadius = circleRadius / 2;
       dot.arc((x + 0.5) * squareSize, (y + 0.5) * squareSize, dotRadius, 0, 2 * Math.PI);
 
-      ctx.lineWidth = 3;
+      ctx.lineWidth = lineWidth * 0.75;
       ctx.strokeStyle = 'black';
       ctx.stroke(circle);
       ctx.fillStyle = 'black';
@@ -187,9 +190,9 @@ export class Board {
    * @param boardY Y axis grid index (0-8)
    * @returns A cacheable function that will draw a d6 on its 6 side in the specified grid square.
    */
-  private getD6aFn(boardX: number, boardY: number ): (ctx: CanvasRenderingContext2D) => void {
+  private getD6aFn(boardX: number, boardY: number): (ctx: CanvasRenderingContext2D) => void {
     const { boardSize } = this;
-    const { squareSize, halfSquareSize } = boardSize;
+    const { squareSize, halfSquareSize, lineWidth } = boardSize;
     const rectX = (0.25 + boardX) * squareSize;
     const rectY = (0.25 + boardY) * squareSize;
     const centerX = (0.5 + boardX) * squareSize;
@@ -213,7 +216,7 @@ export class Board {
       return dot;
     });
     return (ctx: CanvasRenderingContext2D) => {
-      ctx.lineWidth = 4;
+      ctx.lineWidth = lineWidth * 0.75;
       ctx.strokeStyle = 'black';
       ctx.strokeRect(rectX, rectY, halfSquareSize, halfSquareSize);
       ctx.fillStyle = 'black';
@@ -284,6 +287,7 @@ function boardSize(squareSize: number): BoardSize {
     squareSize,
     halfSquareSize: squareSize / 2,
     quarterSquareSize: squareSize / 4,
+    lineWidth: squareSize / 20,
   }
 }
 
@@ -291,4 +295,5 @@ interface BoardSize {
   squareSize: number;
   halfSquareSize: number;
   quarterSquareSize: number;
+  lineWidth: number;
 }
