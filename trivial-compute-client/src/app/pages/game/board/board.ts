@@ -81,10 +81,9 @@ export class Board implements OnInit, OnDestroy {
     this.gameBoard.width = this.boardSize.squareSize * 9;
   }
 
-  private draw(time: DOMHighResTimeStamp) {
+  private draw(time: number) {
     const { ctx, boardSize, players} = this;
-    const { squareSize, halfSquareSize, quarterSquareSize, lineWidth } = boardSize;
-    const tau = 2 * Math.PI;
+    const { squareSize, lineWidth } = boardSize;
     ctx.lineWidth = lineWidth;
 
     ctx.clearRect(0, 0, this.gameBoard.width, this.gameBoard.height);
@@ -122,31 +121,22 @@ export class Board implements OnInit, OnDestroy {
     this.drawCornerD6(0, 8);
     this.drawCornerD6(8, 8);
 
+
     players().forEach((player, index) => {
+      if (this.currentPlayerId() === player.id) return;
       let relX = index % 2;
       let relY = index >> 1;
+      
+      this.drawPlayer(player, relX, relY, time);
+    });
 
-      // Player pawns
-      const circle = new Path2D();
-      let radius = quarterSquareSize;
-      if (this.currentPlayerId() === player.id)
-        radius = quarterSquareSize * 0.75 + (Math.sin(time / 300) / 2 + 0.5) * quarterSquareSize * 0.25;
-      circle.arc((0.25 + (relX * 0.5) + player.x) * squareSize, (0.25 + (relY * 0.5) + player.y) * squareSize, radius, 0, tau);
-      ctx.fillStyle = player.color;
-      ctx.fill(circle);
-      ctx.lineWidth = lineWidth * 0.5;
-      ctx.stroke(circle);
-
-      // Player Name
-      ctx.fillStyle = 'black';
-      ctx.font = '48px sans-serif';
-      let name = player.name;
-      if (this.currentPlayerId() === player.id) name = '★ ' + name + ' ★';
-      ctx.fillText(name, squareSize * (2.5 + relX * 4), squareSize * (1.5 + relY * 4));
-
-      // Chip "Inventory"
-      ctx.lineWidth = lineWidth;
-      this.drawChipSquare(player, relX, relY);
+    // Draw the current player last so it draws on top.
+    players().forEach((player, index) => {
+      if (this.currentPlayerId() !== player.id) return;
+      let relX = index % 2;
+      let relY = index >> 1;
+      
+      this.drawPlayer(player, relX, relY, time);
     });
 
     this.validMoveOptions().forEach(({x, y}) => {
@@ -164,6 +154,31 @@ export class Board implements OnInit, OnDestroy {
       ctx.fillStyle = 'black';
       ctx.fill(dot);
     });
+  }
+
+  private drawPlayer(player: Player, relX: number, relY: number, time: number) {
+    const { ctx, boardSize } = this;
+    const { squareSize, quarterSquareSize, lineWidth } = boardSize;
+    // Player pawns
+    const circle = new Path2D();
+    let radius = quarterSquareSize;
+    if (this.currentPlayerId() === player.id)
+      radius = quarterSquareSize * 0.75 + (Math.sin(time / 300) / 2 + 0.5) * quarterSquareSize * 0.25;
+    circle.arc((0.25 + (relX * 0.5) + player.x) * squareSize, (0.25 + (relY * 0.5) + player.y) * squareSize, radius, 0, 2 * Math.PI);
+    ctx.fillStyle = player.color;
+    ctx.fill(circle);
+    ctx.lineWidth = lineWidth * 0.5;
+    ctx.stroke(circle);
+
+    // Player Name
+    ctx.fillStyle = 'black';
+    ctx.font = '48px sans-serif';
+    let name = player.name;
+    if (this.currentPlayerId() === player.id) name = '★ ' + name + ' ★';
+    ctx.fillText(name, squareSize * (2.5 + relX * 4), squareSize * (1.5 + relY * 4));
+
+    // Chip "Inventory"
+    this.drawChipSquare(player, relX, relY);
   }
 
   /**
@@ -232,10 +247,11 @@ export class Board implements OnInit, OnDestroy {
    */
   private drawChipSquare(player: Player, relX: number, relY: number) {
     const { ctx, boardSize } = this;
-    const { squareSize, halfSquareSize } = boardSize;
+    const { squareSize, halfSquareSize, lineWidth } = boardSize;
     const chipSquareX = squareSize * (2 + relX * 4);
     const chipSquareY = squareSize * (2 + relY * 4);
 
+    ctx.lineWidth = lineWidth;
     ctx.fillStyle = player.color;
     ctx.fillRect(chipSquareX - squareSize * 0.25, chipSquareY - squareSize * 0.25, squareSize * 1.5, squareSize * 1.5)
     ctx.strokeRect(chipSquareX - squareSize * 0.25, chipSquareY - squareSize * 0.25, squareSize * 1.5, squareSize * 1.5)
