@@ -163,7 +163,7 @@ export class Board implements OnInit, OnDestroy {
     const circle = new Path2D();
     let radius = quarterSquareSize;
     if (this.currentPlayerId() === player.id)
-      radius = quarterSquareSize * 0.75 + (Math.sin(time / 300) / 2 + 0.5) * quarterSquareSize * 0.25;
+      radius = quarterSquareSize * 0.75 + (Math.sin(time / 300) / 2 + 0.5) * quarterSquareSize * 0.4;
     circle.arc((0.25 + (relX * 0.5) + player.x) * squareSize, (0.25 + (relY * 0.5) + player.y) * squareSize, radius, 0, 2 * Math.PI);
     ctx.fillStyle = player.color;
     ctx.fill(circle);
