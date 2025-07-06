@@ -34,6 +34,10 @@ export class PlayScreen {
   nextPlayer() {
     this.currentPlayerId.update((current) => (current + 1) % this.players().length)
   }
+
+  d6() {
+    return Math.floor(Math.random() * 6) + 1;
+  }
 }
 
 function assignColor(index: number): Color {
