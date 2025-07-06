@@ -2,6 +2,8 @@
   @for (player of players(); track $index) {
     <div style="display: flex; flex-direction: row;">
       <button (click)="removePlayer($index)">X</button>
+      <button (click)="playerUp($index)" [disabled]="$index === 0">Up</button>
+      <button (click)="playerDown($index)" [disabled]="$index === players().length - 1">Down</button>
       <div>{{ player }}</div>
     </div>
   }

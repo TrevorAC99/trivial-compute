@@ -24,11 +24,15 @@ export class PlayScreen {
     }
   });
 
-  currentPlayerId = signal<number | null>(0); // Currently dummy value
-  validMoveOptions = signal<GridCoordinate[]>([{x: 0, y: 1}]); // Currently dummy value
+  currentPlayerId = signal<number>(0); // Currently dummy value
+  validMoveOptions = signal<GridCoordinate[]>([{x: 0, y: 1}]);
 
   onBoardClick(event: BoardClickEvent) {
     console.log(`Click event on square ${event.x}, ${event.y}, ${event.horizontal}, ${event.vertical}`);
+  }
+
+  nextPlayer() {
+    this.currentPlayerId.update((current) => (current + 1) % this.players().length)
   }
 }
 

@@ -20,6 +20,22 @@ export class Game {
     this.players.update((players) => players.filter((_, index) => index !== removeAt));
   }
 
+  playerUp(index: number) {
+    const players = [...this.players()];
+    const temp = players[index];
+    players[index] = players[index - 1];
+    players[index - 1] = temp;
+    this.players.set(players);
+  }
+
+  playerDown(index: number) {
+    const players = [...this.players()];
+    const temp = players[index];
+    players[index] = players[index + 1];
+    players[index + 1] = temp;
+    this.players.set(players);
+  }
+
   addPlayer() {
     const addingPlayer = this.formGroup.controls.playerName.value;
 
