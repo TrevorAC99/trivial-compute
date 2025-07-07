@@ -17,10 +17,12 @@
       name="catColor"
       required
     >
-      <option value="#ff0000">Red</option>
-      <option value="#00bfff">Blue</option>
-      <option value="#03f200">Green</option>
-      <option value="#fff600">Yellow</option>
+      <option
+        *ngFor="let color of categoryColors"
+        [value]="color.value"
+        [disabled]="isColorAvailable(color.value)">
+        {{ color.label }}
+      </option>
     </select>
   </div>
 

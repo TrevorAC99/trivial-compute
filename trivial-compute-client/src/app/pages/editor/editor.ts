@@ -7,6 +7,7 @@ import { Question } from '../../core/models/question.model';
 
 import { CategoryService } from '../../core/services/category-service/category-service';
 import { QuestionService } from '../../core/services/question-service/question-service';
+import { Color } from '../game/common';
 
 import { forkJoin, of, Observable} from 'rxjs';
 
@@ -23,6 +24,17 @@ export class Editor implements OnInit {
 
   categories: Category[] = [];
   questions: Question[] = [];
+
+  categoryColors = [
+    { label: 'Red', value: Color.Red },
+    { label: 'Blue', value: Color.Blue },
+    { label: 'Green', value: Color.Green },
+    { label: 'Yellow', value: Color.Yellow }
+  ];
+
+  isColorAvailable(color: string): boolean {
+    return this.categories.some(categroy => categroy.color?.toLowerCase() === color.toLowerCase());
+  }
 
   constructor(
     private categoryService: CategoryService,
@@ -87,7 +99,7 @@ export class Editor implements OnInit {
   }
 
   getCategoryQuestions(categoryId: number): Question[] {
-    return this.questions.filter((q) => q.category_id === categoryId);
+    return this.questions.filter((question) => question.category_id === categoryId);
   }
 
   addQuestion(): void {
@@ -126,4 +138,8 @@ export class Editor implements OnInit {
   updateQuestion(questionId: number): void {
 
   }
+
+  is(color: string): boolean {
+  return this.categories.some(cat => cat.color?.toLowerCase() === color.toLowerCase());
+}
 }
