@@ -82,6 +82,10 @@ export class Editor implements OnInit {
     });
   }
 
+  updateCategory(categoryId: number): void {
+
+  }
+
   getCategoryQuestions(categoryId: number): Question[] {
     return this.questions.filter((q) => q.category_id === categoryId);
   }
@@ -117,5 +121,9 @@ export class Editor implements OnInit {
         this.loadQuestions();
       },
     });
+  }
+
+  updateQuestion(questionId: number): void {
+
   }
 }

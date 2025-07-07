@@ -122,15 +122,15 @@
   </h3>
   <ul>
     <li *ngFor="let question of getCategoryQuestions(category.id!)">
-      <strong>Question:</strong> {{ question.question_text }} <br />
+      <strong>Question:</strong> {{ question.question_text }}
+        <button *ngIf="question.id" (click)="deleteQuestion(question.id)">
+          Delete
+        </button>
+      <br />
       <strong>Answer:</strong> {{ question.answer }} <br />
       <strong>Question Type:</strong> {{ question.type }} <br />
       <strong>Difficulty Level:</strong> {{ question.difficulty }} <br />
       <strong>Media URL:</strong> {{ question.media_url }}
-
-      <button *ngIf="question.id" (click)="deleteQuestion(question.id)">
-        Delete
-      </button>
     </li>
   </ul>
 </div>
