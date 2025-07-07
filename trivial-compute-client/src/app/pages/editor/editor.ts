@@ -138,8 +138,4 @@ export class Editor implements OnInit {
   updateQuestion(questionId: number): void {
 
   }
-
-  is(color: string): boolean {
-  return this.categories.some(cat => cat.color?.toLowerCase() === color.toLowerCase());
-}
 }
