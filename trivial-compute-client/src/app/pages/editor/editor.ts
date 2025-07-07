@@ -8,6 +8,8 @@ import { Question } from '../../core/models/question.model';
 import { CategoryService } from '../../core/services/category-service/category-service';
 import { QuestionService } from '../../core/services/question-service/question-service';
 
+import { forkJoin, of, Observable} from 'rxjs';
+
 @Component({
   selector: 'app-editor',
   standalone: true,
@@ -21,9 +23,6 @@ export class Editor implements OnInit {
 
   categories: Category[] = [];
   questions: Question[] = [];
-
-  // updatingCategoryId: string | null = null;
-  // updatingQuestionId: string | null = null;
 
   constructor(
     private categoryService: CategoryService,
@@ -57,8 +56,34 @@ export class Editor implements OnInit {
         .subscribe((added) => {
           this.categories.push(added);
           this.newCategory = {};
+          // reload the categories after a new one is added.
+          this.loadCategories();
         });
     }
+  }
+
+  deleteCategory(categoryId: number): void {
+    const questionsToDelete = this.getCategoryQuestions(categoryId);
+    const deleteRequests = questionsToDelete.map(question => this.questionService.delete(question.id!));
+
+    // there's the possibility that a category needs to be deleted, but there are no associating child questions.
+    // we'd need to make sure that the request to prune the child questions is based of the length of the list gotten back from getCategoryQuestions().
+    const deleteBatch: Observable<any> = deleteRequests.length > 0 ? forkJoin(deleteRequests) : of(null);
+    deleteBatch.subscribe({
+      next: () => {
+        this.categoryService.delete(categoryId).subscribe({
+          next: () => {
+            // reload the editor after a category and child questions have been deleted.
+            this.loadCategories();
+            this.loadQuestions();
+          },
+        });
+      },
+    });
+  }
+
+  getCategoryQuestions(categoryId: number): Question[] {
+    return this.questions.filter((q) => q.category_id === categoryId);
   }
 
   addQuestion(): void {
@@ -75,17 +100,22 @@ export class Editor implements OnInit {
           answer: this.newQuestion.answer,
           type: this.newQuestion.type,
           difficulty: this.newQuestion.difficulty,
-          media_url: this.newQuestion.media_url,
-          is_active: this.newQuestion.is_active
+          media_url: this.newQuestion.media_url
         })
         .subscribe((added) => {
           this.questions.push(added);
           this.newQuestion = {};
+          // reload the questions after a new one is added.
+          this.loadQuestions();
         });
     }
   }
 
-  getQuestionsForCategory(category_id: number | undefined): Question[] {
-    return this.questions.filter((q) => q.category_id === category_id);
+  deleteQuestion(questionId: number): void {
+    this.questionService.delete(questionId).subscribe({
+      next: () => {
+        this.loadQuestions();
+      },
+    });
   }
 }

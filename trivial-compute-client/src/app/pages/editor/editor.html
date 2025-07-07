@@ -1,4 +1,4 @@
-<h2>Create a Category</h2>
+<h2>Create a new Category</h2>
 <form (ngSubmit)="addCategory()">
   <div style="margin-bottom: 1rem;">
     <input
@@ -33,7 +33,7 @@
 
 <hr />
 
-<h2>Create a Question</h2>
+<h2>Create a new Category Question</h2>
 <form (ngSubmit)="addQuestion()">
   <div style="margin-bottom: 1rem;">
     <label for="questionCategoryID">Category:</label><br />
@@ -101,7 +101,7 @@
     />
   </div>
 
-  <button type="submit">Add Question</button>
+  <button type="submit">Add Category Question</button>
 </form>
 
 <hr />
@@ -115,14 +115,22 @@
 <div *ngFor="let category of categories">
   <h3>
     <span [style.color]="category.color">⬤</span> {{ category.name }}
+
+    <button *ngIf="category.id" (click)="deleteCategory(category.id)">
+        Delete
+    </button>
   </h3>
   <ul>
-    <li *ngFor="let question of getQuestionsForCategory(category.id)">
+    <li *ngFor="let question of getCategoryQuestions(category.id!)">
       <strong>Question:</strong> {{ question.question_text }} <br />
       <strong>Answer:</strong> {{ question.answer }} <br />
       <strong>Question Type:</strong> {{ question.type }} <br />
       <strong>Difficulty Level:</strong> {{ question.difficulty }} <br />
       <strong>Media URL:</strong> {{ question.media_url }}
+
+      <button *ngIf="question.id" (click)="deleteQuestion(question.id)">
+        Delete
+      </button>
     </li>
   </ul>
 </div>
