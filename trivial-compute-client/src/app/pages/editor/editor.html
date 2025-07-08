@@ -161,6 +161,7 @@
           <option value="medium">Medium</option>
           <option value="hard">Hard</option>
         </select>
+        <input [(ngModel)]="question.media_url" placeholder="Media URL" />
         <button (click)="updateQuestion(question)">Save</button>
         <button (click)="updateQuestionId = null">Cancel</button>
       </ng-template>
