@@ -22,6 +22,9 @@ export class Editor implements OnInit {
   newCategory: Partial<Category> = {};
   newQuestion: Partial<Question> = {};
 
+  updateCategoryId: number | null = null;
+  updateQuestionId: number | null = null;
+
   categories: Category[] = [];
   questions: Question[] = [];
 
@@ -34,6 +37,11 @@ export class Editor implements OnInit {
 
   isColorAvailable(color: string): boolean {
     return this.categories.some(categroy => categroy.color?.toLowerCase() === color.toLowerCase());
+  }
+
+  normalizeLabels(value: string | undefined ): string {
+    if (!value) return '';
+    return value.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())
   }
 
   constructor(
@@ -94,8 +102,13 @@ export class Editor implements OnInit {
     });
   }
 
-  updateCategory(categoryId: number): void {
-
+  updateCategory(category: Category): void {
+    this.categoryService.update(category.id!, category).subscribe({
+      next: () => {
+        this.updateCategoryId = null;
+        this.loadCategories();
+      }
+    });
   }
 
   getCategoryQuestions(categoryId: number): Question[] {
@@ -135,7 +148,12 @@ export class Editor implements OnInit {
     });
   }
 
-  updateQuestion(questionId: number): void {
-
+  updateQuestion(question: Question): void {
+    this.questionService.update(question.id!, question).subscribe({
+      next: () => {
+        this.updateQuestionId = null;
+        this.loadQuestions();
+      }
+    });
   }
 }

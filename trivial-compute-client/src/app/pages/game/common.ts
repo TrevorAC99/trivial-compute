@@ -1,5 +1,5 @@
 export enum Color {
-  Red = 'red',
+  Red = '#ff0000',
   Blue = '#00bfff',
   Green = '#03f200',
   Yellow = '#fff600'

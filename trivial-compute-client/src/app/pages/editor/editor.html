@@ -27,7 +27,7 @@
   </div>
 
   <div *ngIf="newCategory.color" style="margin-bottom: 1rem;">
-    Selected: <span [style.color]="newCategory.color">⬤</span> {{ newCategory.color }}
+    Selected: <span [style.color]="newCategory.color">⬤</span>
   </div>
 
   <button type="submit">Add Category</button>
@@ -116,23 +116,54 @@
 
 <div *ngFor="let category of categories">
   <h3>
-    <span [style.color]="category.color">⬤</span> {{ category.name }}
+    <span [style.color]="category.color">⬤</span>
 
-    <button *ngIf="category.id" (click)="deleteCategory(category.id)">
-        Delete
-    </button>
+    <ng-container *ngIf="updateCategoryId !== category.id; else editCategoryBlock">
+      {{ category.name }}
+      <button *ngIf="category.id" (click)="updateCategoryId = category.id">Edit</button>
+      <button *ngIf="category.id" (click)="deleteCategory(category.id)">Delete</button>
+    </ng-container>
+
+    <ng-template #editCategoryBlock>
+      <input [(ngModel)]="category.name" />
+      <select [(ngModel)]="category.color">
+        <option *ngFor="let color of categoryColors" [value]="color.value" [disabled]="isColorAvailable(color.value)">
+          {{ color.label }}
+        </option>
+      </select>
+      <button (click)="updateCategory(category)">Save</button>
+      <button (click)="updateCategoryId = null">Cancel</button>
+    </ng-template>
   </h3>
   <ul>
-    <li *ngFor="let question of getCategoryQuestions(category.id!)">
-      <strong>Question:</strong> {{ question.question_text }}
-        <button *ngIf="question.id" (click)="deleteQuestion(question.id)">
-          Delete
-        </button>
-      <br />
-      <strong>Answer:</strong> {{ question.answer }} <br />
-      <strong>Question Type:</strong> {{ question.type }} <br />
-      <strong>Difficulty Level:</strong> {{ question.difficulty }} <br />
-      <strong>Media URL:</strong> {{ question.media_url }}
+ <li *ngFor="let question of getCategoryQuestions(category.id!)">
+
+      <div *ngIf="updateQuestionId !== question.id; else editQuestionBlock">
+        <strong>Question:</strong> {{ question.question_text }}
+        <button *ngIf="question.id" (click)="updateQuestionId = question.id">Edit</button>
+        <button *ngIf="question.id" (click)="deleteQuestion(question.id)">Delete</button>
+        <br />
+        <strong>Answer:</strong> {{ question.answer }} <br />
+        <strong>Question Type:</strong> {{ normalizeLabels(question.type) }} <br />
+        <strong>Difficulty Level:</strong> {{ normalizeLabels(question.difficulty) }} <br />
+        <strong>Media URL:</strong> {{ question.media_url ? question.media_url : 'None' }}
+      </div>
+
+      <ng-template #editQuestionBlock>
+        <input [(ngModel)]="question.question_text" placeholder="Question" />
+        <input [(ngModel)]="question.answer" placeholder="Answer" />
+        <select [(ngModel)]="question.type">
+          <option value="free_response">Free Response</option>
+          <option value="multiple_choice">Multiple Choice</option>
+        </select>
+        <select [(ngModel)]="question.difficulty">
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+        <button (click)="updateQuestion(question)">Save</button>
+        <button (click)="updateQuestionId = null">Cancel</button>
+      </ng-template>
     </li>
   </ul>
 </div>
