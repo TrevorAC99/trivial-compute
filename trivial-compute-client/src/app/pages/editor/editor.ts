@@ -1,22 +1,22 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { Component, OnInit } from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { FormsModule } from "@angular/forms";
 
-import { Category } from '../../core/models/category.model';
-import { Question } from '../../core/models/question.model';
+import { Category } from "../../core/models/category.model";
+import { Question } from "../../core/models/question.model";
 
-import { CategoryService } from '../../core/services/category-service/category-service';
-import { QuestionService } from '../../core/services/question-service/question-service';
-import { Color } from '../game/common';
+import { CategoryService } from "../../core/services/category-service/category-service";
+import { QuestionService } from "../../core/services/question-service/question-service";
+import { Color } from "../game/common";
 
-import { forkJoin, of, Observable} from 'rxjs';
+import { forkJoin, of, Observable } from "rxjs";
 
 @Component({
-  selector: 'app-editor',
+  selector: "app-editor",
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: './editor.html',
-  styleUrls: ['./editor.scss']
+  templateUrl: "./editor.html",
+  styleUrls: ["./editor.scss"],
 })
 export class Editor implements OnInit {
   newCategory: Partial<Category> = {};
@@ -29,20 +29,16 @@ export class Editor implements OnInit {
   questions: Question[] = [];
 
   categoryColors = [
-    { label: 'Red', value: Color.Red },
-    { label: 'Blue', value: Color.Blue },
-    { label: 'Green', value: Color.Green },
-    { label: 'Yellow', value: Color.Yellow }
+    { label: "Red", value: Color.Red },
+    { label: "Blue", value: Color.Blue },
+    { label: "Green", value: Color.Green },
+    { label: "Yellow", value: Color.Yellow },
   ];
 
-  isColorAvailable(color: string): boolean {
-    return this.categories.some(categroy => categroy.color?.toLowerCase() === color.toLowerCase());
-  }
-
-  normalizeLabels(value: string | undefined ): string {
-    if (!value) return '';
-    return value.replace('_', ' ').replace(/\b\w/g, c => c.toUpperCase())
-  }
+  categoryOpen: Record<string, boolean> = {
+    createCategory: true,
+    createCategoryQuestion: true,
+  };
 
   constructor(
     private categoryService: CategoryService,
@@ -52,6 +48,21 @@ export class Editor implements OnInit {
   ngOnInit(): void {
     this.loadCategories();
     this.loadQuestions();
+  }
+
+  isColorAvailable(color: string): boolean {
+    return this.categories.some(
+      (categroy) => categroy.color?.toLowerCase() === color.toLowerCase()
+    );
+  }
+
+  normalizeLabels(value: string | undefined): string {
+    if (!value) return "";
+    return value.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  toggleSection(section: string) {
+    this.categoryOpen[section] = !this.categoryOpen[section];
   }
 
   loadCategories(): void {
@@ -71,7 +82,7 @@ export class Editor implements OnInit {
       this.categoryService
         .create({
           name: this.newCategory.name,
-          color: this.newCategory.color
+          color: this.newCategory.color,
         })
         .subscribe((added) => {
           this.categories.push(added);
@@ -84,11 +95,14 @@ export class Editor implements OnInit {
 
   deleteCategory(categoryId: number): void {
     const questionsToDelete = this.getCategoryQuestions(categoryId);
-    const deleteRequests = questionsToDelete.map(question => this.questionService.delete(question.id!));
+    const deleteRequests = questionsToDelete.map((question) =>
+      this.questionService.delete(question.id!)
+    );
 
     // there's the possibility that a category needs to be deleted, but there are no associating child questions.
     // we'd need to make sure that the request to prune the child questions is based of the length of the list gotten back from getCategoryQuestions().
-    const deleteBatch: Observable<any> = deleteRequests.length > 0 ? forkJoin(deleteRequests) : of(null);
+    const deleteBatch: Observable<any> =
+      deleteRequests.length > 0 ? forkJoin(deleteRequests) : of(null);
     deleteBatch.subscribe({
       next: () => {
         this.categoryService.delete(categoryId).subscribe({
@@ -107,12 +121,14 @@ export class Editor implements OnInit {
       next: () => {
         this.updateCategoryId = null;
         this.loadCategories();
-      }
+      },
     });
   }
 
   getCategoryQuestions(categoryId: number): Question[] {
-    return this.questions.filter((question) => question.category_id === categoryId);
+    return this.questions.filter(
+      (question) => question.category_id === categoryId
+    );
   }
 
   addQuestion(): void {
@@ -129,7 +145,7 @@ export class Editor implements OnInit {
           answer: this.newQuestion.answer,
           type: this.newQuestion.type,
           difficulty: this.newQuestion.difficulty,
-          media_url: this.newQuestion.media_url
+          media_url: this.newQuestion.media_url,
         })
         .subscribe((added) => {
           this.questions.push(added);
@@ -153,7 +169,7 @@ export class Editor implements OnInit {
       next: () => {
         this.updateQuestionId = null;
         this.loadQuestions();
-      }
+      },
     });
   }
 }

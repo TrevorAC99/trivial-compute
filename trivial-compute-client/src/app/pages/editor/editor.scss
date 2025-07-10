@@ -1,0 +1,68 @@
+.toggle-btn {
+  background-color: #0052cc;
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  font-size: 0.9rem;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.25s ease;
+}
+
+.toggle-btn:hover {
+  background-color: #003e99;
+}
+
+.editor-page {
+  font-family: "Inter", sans-serif;
+}
+
+.required-asterisk {
+  color: red;
+  margin-left: 0.25rem;
+}
+
+.bubble-section {
+  background-color: #e0f0ff;
+  border-radius: 20px;
+  padding: 1.5rem 2rem;
+  margin: 2rem 0;
+  box-shadow: 0 4px 8px rgba(74, 144, 226, 0.3);
+
+  h2 {
+    cursor: pointer;
+  }
+
+  .bubble-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease, padding 0.4s ease;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  &.open {
+    .bubble-content {
+      max-height: 2000px; /* big enough for content */
+      padding-top: 1rem;
+      padding-bottom: 1rem;
+    }
+  }
+}
+
+h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+
+  .arrow {
+    display: inline-block;
+    margin-left: 0.5rem;
+    transition: transform 0.3s ease;
+  }
+  .arrow.open {
+    transform: rotate(180deg);
+  }
+}
