@@ -66,3 +66,24 @@ h2 {
     transform: rotate(180deg);
   }
 }
+
+.dropdown-icon {
+  display: inline-block;
+  transition: transform 0.3s ease;
+  font-size: 1.5rem;
+}
+
+.dropdown-icon.open {
+  transform: rotate(90deg);
+}
+
+.color-badge {
+  color: #fff;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.75rem;
+  font-size: 2rem;
+  font-weight: 500;
+  display: inline-block;
+  margin-right: 0.5rem;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+}

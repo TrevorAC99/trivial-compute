@@ -40,6 +40,11 @@ export class Editor implements OnInit {
     createCategoryQuestion: true,
   };
 
+  newQuestionSubmitted = false;
+  newCategorySubmitted = false;
+
+  categoryOpenStates: { [id: number]: boolean } = {};
+
   constructor(
     private categoryService: CategoryService,
     private questionService: QuestionService
@@ -65,9 +70,19 @@ export class Editor implements OnInit {
     this.categoryOpen[section] = !this.categoryOpen[section];
   }
 
+  toggleCategorySection(categoryId: number): void {
+    this.categoryOpenStates[categoryId] = !this.categoryOpenStates[categoryId];
+  }
+
   loadCategories(): void {
     this.categoryService.getAll().subscribe((data) => {
       this.categories = data;
+      this.categoryOpenStates = {};
+      this.categories.forEach((cat) => {
+        if (cat.id != null) {
+          this.categoryOpenStates[cat.id] = true;
+        }
+      });
     });
   }
 
@@ -78,19 +93,22 @@ export class Editor implements OnInit {
   }
 
   addCategory(): void {
-    if (this.newCategory.name && this.newCategory.color) {
-      this.categoryService
-        .create({
-          name: this.newCategory.name,
-          color: this.newCategory.color,
-        })
-        .subscribe((added) => {
-          this.categories.push(added);
-          this.newCategory = {};
-          // reload the categories after a new one is added.
-          this.loadCategories();
-        });
+    this.newCategorySubmitted = true;
+    if (!this.newCategory.name || !this.newCategory.color) {
+      return; // Don't submit if required fields are missing
     }
+    this.categoryService
+      .create({
+        name: this.newCategory.name,
+        color: this.newCategory.color,
+      })
+      .subscribe((added) => {
+        this.categories.push(added);
+        this.newCategory = {};
+        // reload the categories after a new one is added.
+        this.loadCategories();
+        this.newCategorySubmitted = false;
+      });
   }
 
   deleteCategory(categoryId: number): void {
@@ -132,28 +150,32 @@ export class Editor implements OnInit {
   }
 
   addQuestion(): void {
+    this.newQuestionSubmitted = true;
     if (
-      this.newQuestion.category_id &&
-      this.newQuestion.question_text &&
-      this.newQuestion.answer &&
-      this.newQuestion.type
+      !this.newQuestion.category_id ||
+      !this.newQuestion.question_text ||
+      !this.newQuestion.answer ||
+      !this.newQuestion.type ||
+      !this.newQuestion.difficulty
     ) {
-      this.questionService
-        .create({
-          category_id: Number(this.newQuestion.category_id),
-          question_text: this.newQuestion.question_text,
-          answer: this.newQuestion.answer,
-          type: this.newQuestion.type,
-          difficulty: this.newQuestion.difficulty,
-          media_url: this.newQuestion.media_url,
-        })
-        .subscribe((added) => {
-          this.questions.push(added);
-          this.newQuestion = {};
-          // reload the questions after a new one is added.
-          this.loadQuestions();
-        });
+      return; // Don't submit if required fields are missing
     }
+    this.questionService
+      .create({
+        category_id: Number(this.newQuestion.category_id),
+        question_text: this.newQuestion.question_text,
+        answer: this.newQuestion.answer,
+        type: this.newQuestion.type,
+        difficulty: this.newQuestion.difficulty,
+        media_url: this.newQuestion.media_url,
+      })
+      .subscribe((added) => {
+        this.questions.push(added);
+        this.newQuestion = {};
+        // reload the questions after a new one is added.
+        this.loadQuestions();
+        this.newQuestionSubmitted = false;
+      });
   }
 
   deleteQuestion(questionId: number): void {
