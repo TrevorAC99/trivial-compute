@@ -95,7 +95,7 @@ export class Editor implements OnInit {
   addCategory(): void {
     this.newCategorySubmitted = true;
     if (!this.newCategory.name || !this.newCategory.color) {
-      return; // Don't submit if required fields are missing
+      return; // this triggers the user indication that a required field is missing; if returned
     }
     this.categoryService
       .create({
@@ -158,7 +158,7 @@ export class Editor implements OnInit {
       !this.newQuestion.type ||
       !this.newQuestion.difficulty
     ) {
-      return; // Don't submit if required fields are missing
+      return;
     }
     this.questionService
       .create({
