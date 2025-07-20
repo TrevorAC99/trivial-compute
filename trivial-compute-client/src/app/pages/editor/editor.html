@@ -56,9 +56,10 @@
                Unique color assigned to the category name.
                </small>
             </div>
-            <div *ngIf="newCategory.color" style="margin-bottom: 1rem;">
-               Selected: <span [style.color]="newCategory.color">⬤</span>
-            </div>
+            <span class="color-badge" [style.backgroundColor]="newCategory.color" *ngIf="newCategory.color" style="margin-bottom: 1rem; font-size: 1.35rem;">
+            {{ newCategory.name }}
+            </span>
+            <br />
             <button class="toggle-btn" type="submit">Add Category</button>
          </form>
       </div>
@@ -200,14 +201,15 @@
                >
             {{ category.name }}
             </span>
-            <button class="toggle-btn" style="margin-left: 8px;" *ngIf="category.id" (click)="updateCategoryId = category.id">Edit</button>
+            <br /> <br />
+            <button class="toggle-btn" *ngIf="category.id" (click)="updateCategoryId = category.id">Edit</button>
             <button class="toggle-btn" style="margin-left: 8px;" *ngIf="category.id" (click)="deleteCategory(category.id)">Delete</button>
             <button class="toggle-btn" style="margin-left: 8px;" (click)="toggleCategorySection(category.id!)">
             {{ categoryOpenStates[category.id!] ? 'Hide Questions' : 'Show Questions' }}
             </button>
          </ng-container>
          <ng-template #editCategoryBlock>
-            <label style="margin-left: 8px; font-size: 0.90rem;">Category Name:</label>
+            <label style="font-size: 0.90rem;">Category Name:</label>
             <input style="margin-left: 8px;" [(ngModel)]="category.name" />
             <label style="margin-left: 8px; font-size: 0.90rem;">Color:</label>
             <select style="margin-left: 8px;" [(ngModel)]="category.color">

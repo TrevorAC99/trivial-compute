@@ -95,7 +95,7 @@ export class Editor implements OnInit {
   addCategory(): void {
     this.newCategorySubmitted = true;
     if (!this.newCategory.name || !this.newCategory.color) {
-      return; // this triggers the user indication that a required field is missing; if returned
+      return; // Don't submit if required fields are missing
     }
     this.categoryService
       .create({
@@ -158,7 +158,7 @@ export class Editor implements OnInit {
       !this.newQuestion.type ||
       !this.newQuestion.difficulty
     ) {
-      return;
+      return; // Don't submit if required fields are missing
     }
     this.questionService
       .create({
@@ -169,7 +169,7 @@ export class Editor implements OnInit {
         difficulty: this.newQuestion.difficulty,
         media_url: this.newQuestion.media_url,
       })
-      .subscribe((added) => {
+      .subscribe((added) => { 
         this.questions.push(added);
         this.newQuestion = {};
         // reload the questions after a new one is added.
