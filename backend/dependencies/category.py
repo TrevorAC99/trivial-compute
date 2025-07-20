@@ -1,5 +1,5 @@
 """
-category-service.py
+category.py
 
 Defines the dependency provider for the CategoryService to be used
 with FastAPI's dependency injection system.

@@ -1,5 +1,5 @@
 """
-category-service.py
+category.py
 
 FastAPI router module for managing categories.
 
@@ -7,11 +7,11 @@ Defines RESTful API endpoints for CRUD operations on categories,
 leveraging the CategoryService via dependency injection.
 
 Endpoints:
-- GET /           : Retrieve all categories
-- POST /          : Create a new category-service
-- GET /{id}       : Retrieve a category-service by ID
-- PUT /{id}       : Update a category-service by ID
-- DELETE /{id}    : Delete a category-service by ID
+- GET /            : Retrieve all categories
+- POST /           : Create a new category
+- GET /{id}        : Retrieve a category by ID
+- PUT /{id}        : Update a category by ID
+- DELETE /{id}     : Delete a category by ID
 """
 
 from fastapi import APIRouter, HTTPException, status
@@ -38,7 +38,7 @@ async def create_category(
     service: CategoryServiceType
 ) -> Dict[str, int]:
     """
-    Create a new category-service with name and color.
+    Create a new category with name and color.
     """
     category_id = await service.create_category(payload.name, payload.color)
     return {"id": category_id}
@@ -50,7 +50,7 @@ async def get_category_by_id(
     service: CategoryServiceType
 ) -> CategoryResponse:
     """
-    Retrieve a single category-service by its ID.
+    Retrieve a category by its ID.
     """
     category = await service.get_category_by_id(category_id)
     if not category:
@@ -67,7 +67,7 @@ async def update_category(
     service: CategoryServiceType
 ) -> Dict[str, str]:
     """
-    Update category-service fields (name and/or color).
+    Update a category's name and/or color.
     """
     existing = await service.get_category_by_id(category_id)
     if not existing:
@@ -88,7 +88,7 @@ async def delete_category(
     service: CategoryServiceType
 ) -> Dict[str, str]:
     """
-    Delete a category-service by its ID.
+    Delete a category by its ID.
     """
     existing = await service.get_category_by_id(category_id)
     if not existing:

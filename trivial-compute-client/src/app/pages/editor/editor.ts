@@ -82,26 +82,6 @@ export class Editor implements OnInit {
         if (cat.id != null) {
           this.categoryOpenStates[cat.id] = true;
         }
-const socket = new WebSocket("ws://localhost:8000/ws/game/1");
-
-socket.onopen = () => {
-  console.log("WebSocket connected");
-};
-
-socket.onmessage = (event) => {
-  console.log("Update received:", event.data);
-};
-
-socket.onclose = () => {
-  console.log("WebSocket closed");
-};
-
-socket.onerror = (error) => {
-  console.error("WebSocket error:", error);
-};
-
-
-
       });
     });
   }

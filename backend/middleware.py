@@ -34,7 +34,7 @@ def setup_cors(app):
 
     origins = [
         "http://localhost:4200",  # Frontend dev server URL - adjust as needed for production,
-                                  # possible use an environment variable.
+                                  # possibly use an environment variable.
     ]
 
     # Add CORS middleware with permissive settings for development
