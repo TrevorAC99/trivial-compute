@@ -4,6 +4,9 @@ home.py
 FastAPI router module for the home endpoint.
 
 Provides a basic welcome message for the root path of the API.
+
+Endpoints:
+- GET / : Root endpoint returning a welcome message
 """
 
 from fastapi import APIRouter

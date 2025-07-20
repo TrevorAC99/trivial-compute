@@ -1,5 +1,5 @@
 """
-question-service.py
+question.py
 
 FastAPI router module for question-service-related endpoints.
 
@@ -28,7 +28,7 @@ async def create_question(
     service: QuestionServiceType
 ) -> Dict[str, int]:
     """
-    Create a new question-service with text, answer, category-service, and optional media_url.
+    Create a new question with text, answer, category ID, and optional media.
     """
     question_id = await service.create_question(
         category_id=payload.category_id,
@@ -58,7 +58,7 @@ async def get_question_by_id(
     service: QuestionServiceType
 ) -> QuestionResponse:
     """
-    Retrieve a single question-service by its ID.
+    Retrieve a question by its ID.
     """
     question = await service.get_question_by_id(question_id)
     if not question:
@@ -68,6 +68,7 @@ async def get_question_by_id(
         )
     return QuestionResponse(**question)
 
+
 @router.put("/{question_id}")
 async def update_question(
     question_id: int,
@@ -75,7 +76,7 @@ async def update_question(
     service: QuestionServiceType
 ) -> Dict[str, str]:
     """
-    Update question-service fields.
+    Update fields of an existing question.
     """
     existing = await service.get_question_by_id(question_id)
     if not existing:
@@ -84,7 +85,7 @@ async def update_question(
             detail="Question not found"
         )
 
-    # Merge existing values with new ones from payload
+    # Merge existing and new values
     new_text = payload.question_text or existing["question_text"]
     new_answer = payload.answer or existing["answer"]
     new_type = payload.type or existing["type"]
@@ -110,7 +111,7 @@ async def delete_question(
     service: QuestionServiceType
 ) -> Dict[str, str]:
     """
-    Delete a question-service by its ID.
+    Delete a question by its ID.
     """
     existing = await service.get_question_by_id(question_id)
     if not existing:

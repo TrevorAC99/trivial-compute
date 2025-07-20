@@ -1,5 +1,5 @@
 """
-category-service.py
+category.py
 
 Pydantic models defining the request and response schemas
 for category-service-related operations in the API.
