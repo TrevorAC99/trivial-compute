@@ -56,10 +56,6 @@
                Unique color assigned to the category name.
                </small>
             </div>
-            <span class="color-badge" [style.backgroundColor]="newCategory.color" *ngIf="newCategory.color" style="margin-bottom: 1rem; font-size: 1.35rem;">
-            {{ newCategory.name }}
-            </span>
-            <br />
             <button class="toggle-btn" type="submit">Add Category</button>
          </form>
       </div>
@@ -192,69 +188,83 @@
       <div *ngIf="categories.length === 0" style="color: #999;">
          <p>No categories available.</p>
       </div>
-      <div *ngFor="let category of categories" class="bubble-section" [class.open]="categoryOpenStates[category.id!]">
-      <h3>
+      <div *ngFor="let category of categories" class="category-block" [class.open]="categoryOpenStates[category.id!]">
+      <div class="category-header">
          <ng-container *ngIf="updateCategoryId !== category.id; else editCategoryBlock">
-            <span
-               class="color-badge"
-               [style.backgroundColor]="category.color"
-               >
-            {{ category.name }}
-            </span>
-            <br /> <br />
-            <button class="toggle-btn" *ngIf="category.id" (click)="updateCategoryId = category.id">Edit</button>
-            <button class="toggle-btn" style="margin-left: 8px;" *ngIf="category.id" (click)="deleteCategory(category.id)">Delete</button>
-            <button class="toggle-btn" style="margin-left: 8px;" (click)="toggleCategorySection(category.id!)">
-            {{ categoryOpenStates[category.id!] ? 'Hide Questions' : 'Show Questions' }}
-            </button>
+            <div class="category-title">
+               <span class="color-badge" [style.backgroundColor]="category.color">
+               {{ category.name }}
+               </span>
+            </div>
+            <div class="category-actions">
+               <button class="toggle-btn" *ngIf="category.id" (click)="updateCategoryId = category.id">Edit</button>
+               <button class="toggle-btn" *ngIf="category.id" (click)="confirmDeleteCategory(category.id)">Delete</button>
+               <button class="toggle-btn" (click)="toggleCategorySection(category.id!)">
+               {{ categoryOpenStates[category.id!] ? 'Hide Questions' : 'Show Questions' }}
+               </button>
+            </div>
          </ng-container>
          <ng-template #editCategoryBlock>
-            <label style="font-size: 0.90rem;">Category Name:</label>
-            <input style="margin-left: 8px;" [(ngModel)]="category.name" />
-            <label style="margin-left: 8px; font-size: 0.90rem;">Color:</label>
-            <select style="margin-left: 8px;" [(ngModel)]="category.color">
-            <option *ngFor="let color of categoryColors" [value]="color.value" [disabled]="isColorAvailable(color.value)">
-            {{ color.label }}
-            </option>
-            </select>
-            <button class="toggle-btn" style="margin-left: 8px;" (click)="updateCategory(category)">Save</button>
-            <button class="toggle-btn" style="margin-left: 8px;" (click)="updateCategoryId = null">Cancel</button>
+            <div class="edit-inline">
+               <label>Category Name:</label>
+               <input style="margin-left: 8px;" [(ngModel)]="category.name" />
+               <label style="margin-left: 8px;" >Color:</label>
+               <select style="margin-left: 8px;" [(ngModel)]="category.color">
+               <option *ngFor="let color of categoryColors"
+               [value]="color.value"
+               [disabled]="isColorAvailable(color.value)">
+               {{ color.label }}
+               </option>
+               </select>
+               <button style="margin-left: 8px;" class="toggle-btn" (click)="updateCategory(category)">Save</button>
+               <button style="margin-left: 8px;" class="toggle-btn" (click)="updateCategoryId = null">Cancel</button>
+            </div>
          </ng-template>
-      </h3>
+      </div>
       <div class="bubble-content" *ngIf="categoryOpenStates[category.id!]">
-         <div *ngIf="getCategoryQuestions(category.id!).length === 0" style="color: #999;">
+         <div *ngIf="getCategoryQuestions(category.id!).length === 0" class="no-questions">
             This category has no available questions.
          </div>
-         <ul>
-            <li *ngFor="let question of getCategoryQuestions(category.id!)">
-               <div *ngIf="updateQuestionId !== question.id; else editQuestionBlock">
-                  <strong>Question:</strong> {{ question.question_text }}
-                  <button class="toggle-btn" style="margin-left: 8px;" *ngIf="question.id" (click)="updateQuestionId = question.id">Edit</button>
-                  <button class="toggle-btn" style="margin-left: 8px;" *ngIf="question.id" (click)="deleteQuestion(question.id)">Delete</button>
-                  <br />
-                  <strong>Answer:</strong> {{ question.answer }} <br />
-                  <strong>Question Type:</strong> {{ normalizeLabels(question.type) }} <br />
-                  <strong>Difficulty Level:</strong> {{ normalizeLabels(question.difficulty) }} <br />
-                  <strong>Media URL:</strong> {{ question.media_url ? question.media_url : 'None' }}
+         <div class="question-list">
+            <div *ngFor="let question of getCategoryQuestions(category.id!)">
+               <div *ngIf="updateQuestionId !== question.id; else editQuestionBlock" class="question-block">
+                  <div class="question-header">
+                     <span class="question-title">{{ question.question_text }}</span>
+                     <div class="question-actions">
+                        <button class="toggle-btn" (click)="updateQuestionId = question.id!">Edit</button>
+                        <button class="toggle-btn" (click)="confirmDeleteQuestion(question.id!)">Delete</button>
+                     </div>
+                  </div>
+                  <div class="question-details">
+                     <p><strong>Answer:</strong>&nbsp;{{ question.answer }}</p>
+                     <p><strong>Type:</strong>&nbsp;{{ normalizeLabels(question.type) }}</p>
+                     <p><strong>Difficulty:</strong>&nbsp;{{ normalizeLabels(question.difficulty) }}</p>
+                     <p *ngIf="question.media_url"><strong>Media URL:</strong>&nbsp;<a [href]="question.media_url" target="_blank">{{ question.media_url }}</a></p>
+                  </div>
                </div>
                <ng-template #editQuestionBlock>
+                  <label>Question:</label>
                   <input style="margin-left: 8px;" [(ngModel)]="question.question_text" placeholder="Question" />
+                  <label style="margin-left: 8px;">Answer:</label>
                   <input style="margin-left: 8px;" [(ngModel)]="question.answer" placeholder="Answer" />
+                  <label style="margin-left: 8px;">Type:</label>
                   <select style="margin-left: 8px;" [(ngModel)]="question.type">
                   <option value="free_response">Free Response</option>
                   <option value="multiple_choice">Multiple Choice</option>
                   </select>
+                  <label style="margin-left: 8px;">Difficulty:</label>
                   <select style="margin-left: 8px;" [(ngModel)]="question.difficulty">
                   <option value="easy">Easy</option>
                   <option value="medium">Medium</option>
                   <option value="hard">Hard</option>
                   </select>
+                  <label style="margin-left: 8px;">Media URL:</label>
                   <input style="margin-left: 8px;" [(ngModel)]="question.media_url" placeholder="Media URL" />
-                  <button class="toggle-btn" style="margin-left: 8px;" (click)="updateQuestion(question)">Save</button>
-                  <button class="toggle-btn" style="margin-left: 8px;" (click)="updateQuestionId = null">Cancel</button>
+                  <button style="margin-left: 8px;" class="toggle-btn" (click)="updateQuestion(question)">Save</button>
+                  <button style="margin-left: 8px;" class="toggle-btn" (click)="updateQuestionId = null">Cancel</button>
                </ng-template>
-            </li>
-         </ul>
+            </div>
+         </div>
       </div>
    </div>
 </div>
