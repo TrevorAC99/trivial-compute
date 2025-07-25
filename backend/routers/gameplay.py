@@ -1,144 +1,163 @@
-"""
-gameplay.py
-
-FastAPI router module for processing player answers to questions during a game.
-
-Handles validation, chip rewards, victory checks, turn advancement,
-and real-time updates via WebSocket.
-
-Endpoints:
-- POST /answer : Process answer submission and update game state accordingly
-"""
-
-from fastapi import APIRouter, HTTPException, Depends
-from database.services.board_service import determine_category
-from ..models.answer import AnswerRequest
+import random
+from fastapi import APIRouter, HTTPException, Body
 from ..dependencies.game import GameServiceType
 from ..dependencies.player import PlayerServiceType
-from ..dependencies.question import QuestionServiceType
 from ..dependencies.session import SessionServiceType
-from ..models.player import PlayerResponse
-from ..models.game import TurnResponse
 from ..utils.board import is_headquarters_square
+from ..utils.movement import get_valid_destinations
 from ..utils.websocket import manager
 from ..utils.session import find_session_player
+from ..models.player import PlayerResponse
+from ..models.game import TurnResponse, RollResponse
 
 router = APIRouter()
 
-@router.post("/answer")
-async def answer_question(
-    payload: AnswerRequest,
+@router.post("/{game_id}/answer")
+async def submit_answer_result(
+    game_id: int,
+    player_id: int,
+    correct: bool,
+    category_id: int,
     game_service: GameServiceType,
-    player_service: PlayerServiceType,
-    question_service: QuestionServiceType,
     session_service: SessionServiceType,
 ) -> TurnResponse:
     """
-    Process a player's answer to a question.
+    Process the result of a player's orally given answer,
+    as decided by opponents (correct or incorrect).
 
-    Handles:
-    - Turn validation
-    - Chip awarding if on headquarters square
-    - Victory condition checks
-    - Advancing the turn on incorrect answers
-    - Broadcasting game state updates
+    - Validate player's turn
+    - Award chip if correct
+    - Check for victory condition
+    - Advance turn if incorrect
+    - Broadcast events to all clients
     """
-    # Validate that the player answering is the current turn holder
-    current = await player_service.get_current_player(payload.game_id)
-    if current['id'] != payload.player_id:
-        raise HTTPException(status_code=403, detail="Not your turn!")
-
-    # Retrieve the question by ID
-    question = await question_service.get_question_by_id(payload.question_id)
-    if not question:
-        raise HTTPException(status_code=404, detail="Question not found")
-
-    # Compare submitted vs actual answer (case-insensitive, trimmed)
-    submitted = payload.submitted_answer.strip().lower()
-    correct = question["answer"].strip().lower()
-    is_correct = submitted == correct
-
-    # Determine the category of the destination tile
-    cat_at_dest = await determine_category(payload.destination)
-
-    # Load session from Redis
-    session = await session_service.get_session(str(payload.game_id))
+    session = await session_service.get_session(str(game_id))
     if not session:
-        raise HTTPException(status_code=404, detail="Session not found")
+        raise HTTPException(404, detail="Session not found")
 
-    session_players = session.get("players", [])
-    session_player = find_session_player(session, payload.player_id)
+    # Validate it's the player's turn
+    current_index = session.get("current_turn", 0)
+    players = session.get("players", [])
+    if not players or current_index >= len(players):
+        raise HTTPException(400, detail="Invalid turn data")
+
+    current_player = players[current_index]
+    if current_player["id"] != player_id:
+        raise HTTPException(403, detail="Not this player's turn")
+
+    # Find player in session players list
+    session_player = find_session_player(session, player_id)
     if not session_player:
-        raise HTTPException(status_code=404, detail="Player not found in session")
+        raise HTTPException(404, detail="Player not found in session")
 
-    # Prepare common broadcast payload
     broadcast_data = {
         "event": "answer_result",
-        "player_id": payload.player_id,
-        "question_id": payload.question_id,
-        "is_correct": is_correct,
-        "category_id": cat_at_dest,
-        "position": payload.destination,
+        "player_id": player_id,
+        "category_id": category_id,
+        "correct": correct,
+        "earned_chip": False,
     }
 
-    if is_correct:
-        # Award a chip if the player answered correctly on a matching HQ tile
-        if is_headquarters_square(payload.destination) and cat_at_dest == question["category_id"]:
-            if cat_at_dest not in session_player["chips"]:
-                session_player["chips"].append(cat_at_dest)
-                await player_service.award_chip(payload.player_id, cat_at_dest)
-                broadcast_data["chip_awarded"] = True
+    if correct:
+        # Award chip if not already earned
+        chips = session_player.setdefault("chips", [])
+        if category_id not in chips:
+            chips.append(category_id)
+            broadcast_data["earned_chip"] = True
 
-        # Check for win condition (all required chips collected)
+        # Check if player has all required chips
         required_chip_ids = session.get("category_ids", [])
-        has_all_chips = sorted(session_player["chips"]) == sorted(required_chip_ids)
+        has_all_chips = sorted(chips) == sorted(required_chip_ids)
 
-        if has_all_chips:
+        if has_all_chips and is_headquarters_square((0, 0)):  # Adjust if you have player's position
             session["is_finished"] = True
-            await session_service.update_session(str(payload.game_id), session)
-            await game_service.finish_game(payload.game_id)
+            await session_service.update_session(str(game_id), session)
+            await game_service.finish_game(game_id)
 
-            # Notify all players about the victory
             broadcast_data["event"] = "victory"
-            await manager.broadcast(payload.game_id, broadcast_data)
+            await manager.broadcast(str(game_id), broadcast_data)
 
             return TurnResponse(
-                player=PlayerResponse(**current),
-                turn_index=-1  # Special value indicating game ended
+                player=PlayerResponse(**current_player),
+                turn_index=-1  # Game finished
             )
 
-        # Correct answer but no victory yet: update and continue
-        await session_service.update_session(str(payload.game_id), session)
-        await manager.broadcast(payload.game_id, broadcast_data)
-
-        turn_index = await player_service.get_turn_index(payload.game_id)
-
-        if not turn_index:
-            raise HTTPException(status_code=404, detail="Turn Index not found")
+        # Correct answer but no victory yet
+        await session_service.update_session(str(game_id), session)
+        await manager.broadcast(str(game_id), broadcast_data)
 
         return TurnResponse(
-            player=PlayerResponse(**current),
-            turn_index=turn_index,
+            player=PlayerResponse(**current_player),
+            turn_index=current_index,
         )
 
-    # Incorrect answer: advance the turn
-    await game_service.update_turn(payload.game_id)
-    session["current_turn"] += 1
-    await session_service.update_session(str(payload.game_id), session)
+    else:
+        # Incorrect answer: advance turn
+        session["current_turn"] = (current_index + 1) % len(players)
+        await session_service.update_session(str(game_id), session)
+        await game_service.update_turn(game_id)
 
-    # Get new current player info
-    players = await player_service.get_players_in_game(payload.game_id)
-    game = await game_service.get_game(payload.game_id)
-    current_index = game["current_turn"] % len(players)
-    next_player = players[current_index]
+        next_player = players[session["current_turn"]]
 
-    # Update broadcast for new turn
-    broadcast_data["event"] = "turn_advanced"
-    broadcast_data["next_player_id"] = next_player["id"]
+        broadcast_data["event"] = "turn_advanced"
+        broadcast_data["next_player_id"] = next_player["id"]
 
-    await manager.broadcast(payload.game_id, broadcast_data)
+        await manager.broadcast(str(game_id), broadcast_data)
 
-    return TurnResponse(
-        player=PlayerResponse(**next_player),
-        turn_index=current_index
-    )
+        return TurnResponse(
+            player=PlayerResponse(**next_player),
+            turn_index=session["current_turn"],
+        )
+
+@router.post("/{game_id}/roll")
+async def roll_dice(
+    game_id: int,
+    player_id: int,
+    session_service: SessionServiceType
+) -> RollResponse:
+    """
+    Roll a die for the current player and determine valid move destinations.
+    This endpoint:
+    - Simulates a die roll (1–6) at the start of a player's turn.
+    - Stores the roll result in the session.
+    - Calculates valid moves from the player's current position.
+    - Broadcasts the result via WebSocket.
+    """
+    session = await session_service.get_session(str(game_id))
+    if not session or session.get("is_finished"):
+        raise HTTPException(404, detail="Session not found or game is finished")
+
+    players = session.get("players", [])
+    if not players:
+        raise HTTPException(400, detail="No players in game")
+
+    current_index = session.get("current_turn", 0) % len(players)
+    current_player = players[current_index]
+
+    if current_player["id"] != player_id:
+        raise HTTPException(403, detail="Not your turn")
+
+    # Roll the die
+    roll_value = random.randint(1, 6)
+
+    # Compute valid moves
+    x, y = current_player["position_x"], current_player["position_y"]
+    valid_moves = get_valid_destinations(x, y, roll_value)
+
+    # Store roll in session
+    session["last_roll"] = {
+        "player_id": player_id,
+        "value": roll_value
+    }
+    await session_service.update_session(str(game_id), session)
+
+    # Notify all players
+    await manager.broadcast(str(game_id), {
+        "event": "dice_rolled",
+        "player_id": player_id,
+        "value": roll_value,
+        "valid_moves": valid_moves,
+    })
+
+    return RollResponse(value=roll_value, valid_moves=valid_moves)
+

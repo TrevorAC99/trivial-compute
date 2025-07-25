@@ -120,6 +120,34 @@ class RedisClient:
         """
         return await self.client.expire(key, ttl)
 
+    async def incr(self, key: str) -> int:
+      """
+      Increment the integer value of a key by one.
+
+      Args:
+          key (str): The Redis key.
+
+      Returns:
+          int: The new value after increment.
+      """
+      return await self.client.incr(key)
+
+
+    async def lrange(self, key: str, start: int, end: int) -> list[str]:
+      """
+      Get a range of elements from a Redis list.
+
+      Args:
+          key (str): Redis list key.
+          start (int): Start index.
+          end (int): End index.
+
+      Returns:
+          List[str]: List of string elements.
+      """
+      return await self.client.lrange(key, start, end)
+
+
     async def close(self) -> None:
         """
         Cleanly close the Redis connection.

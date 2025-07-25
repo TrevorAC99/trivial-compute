@@ -1,145 +1,203 @@
 """
 player_service.py
 
-This module defines the PlayerService class, which handles all player-related
-interactions with the PostgreSQL database in the trivia game backend.
+This module defines the PlayerService class, which manages all player-related
+state and data using Redis for the trivia game backend.
 
 Responsibilities include:
 - Creating and retrieving players
 - Tracking player turns and board positions
 - Awarding and retrieving player chips
-- Managing player data associated with a specific game
+- Managing player data scoped by game
 
 Dependencies:
-- Database: An abstraction layer for async PostgreSQL queries.
+- redis_client: Async Redis client for storing and retrieving player data.
 
 Exports:
 - PlayerService: Core class for player state and data manipulation.
 """
 
 from typing import List, Dict, Any
-from database.connection.db import Database
+from database.connection.redis_client import redis_client
 from fastapi import HTTPException
+import json
+
+
+class PlayerNotFound(Exception):
+    """Raised when a player is not found in Redis."""
+    pass
 
 
 class PlayerService:
-    def __init__(self, db: Database):
+    def __init__(self, prefix: str = "player"):
         """
-        Initialize the PlayerService with a database connection.
+        Initialize PlayerService with Redis key prefix.
 
         Args:
-            db (Database): Async database access layer.
+            prefix (str): Redis key prefix for namespacing players.
         """
-        self.db = db
+        self.prefix = prefix
 
-    async def create_player(self, name: str, game_id: int, position_x: int, position_y: int) -> int:
+    def _player_key(self, player_id: int) -> str:
         """
-        Create a new player for a given game with initial board position.
+        Redis key for individual player data.
 
         Args:
-            name (str): Player name.
-            game_id (int): ID of the game to join.
-            position_x (int): Starting X position.
-            position_y (int): Starting Y position.
+            player_id (int): Player ID.
 
         Returns:
-            int: The newly created player ID.
+            str: Redis key string.
         """
-        query = """
-            INSERT INTO players (name, game_id, position_x, position_y)
-            VALUES ($1, $2, $3, $4)
-            RETURNING id;
+        return f"{self.prefix}:{player_id}"
+
+    def _game_players_key(self, game_id: int) -> str:
         """
-        return await self.db.insert_and_return_id(query, name, game_id, position_x, position_y)
-
-    async def get_player_by_id(self, player_id: int) -> Dict[str, Any]:
-        """
-        Fetch a player by their ID.
-
-        Args:
-            player_id (int): Player's unique ID.
-
-        Returns:
-            dict: Player record.
-
-        Raises:
-            HTTPException: If player is not found.
-        """
-        query = "SELECT * FROM players WHERE id = $1;"
-        row = await self.db.fetch_one(query, player_id)
-        if not row:
-            raise HTTPException(status_code=404, detail="Player not found")
-        return dict(row)
-
-    async def get_players_in_game(self, game_id: int) -> List[Dict[str, Any]]:
-        """
-        Get all players participating in a specific game.
-
-        Args:
-            game_id (int): ID of the game.
-
-        Returns:
-            List[dict]: List of player records.
-        """
-        query = "SELECT * FROM players WHERE game_id = $1 ORDER BY id;"
-        rows = await self.db.fetch_all(query, game_id)
-        return [dict(row) for row in rows]
-
-    async def get_current_player(self, game_id: int) -> Dict[str, Any]:
-        """
-        Determine the current player based on the game turn.
+        Redis key for storing the list of player IDs in a game.
 
         Args:
             game_id (int): Game ID.
 
         Returns:
-            dict: Player whose turn it currently is.
+            str: Redis key string.
         """
-        game = await self.db.fetch_one("SELECT * FROM games WHERE id = $1;", game_id)
-        if not game:
-            raise HTTPException(status_code=404, detail="Game not found")
+        return f"{self.prefix}:game:{game_id}:players"
 
+    def _player_chips_key(self, player_id: int) -> str:
+        """
+        Redis key for storing a player's awarded chips (as a Redis set).
+
+        Args:
+            player_id (int): Player ID.
+
+        Returns:
+            str: Redis key string.
+        """
+        return f"{self.prefix}:{player_id}:chips"
+
+    async def _generate_player_id(self) -> int:
+        """
+        Generate a unique player ID using Redis atomic counter.
+
+        Returns:
+            int: New player ID.
+        """
+        return await redis_client.incr(f"{self.prefix}:id_counter")
+
+    async def create_player(self, name: str, game_id: int, position_x: int, position_y: int) -> int:
+        """
+        Create a new player for a game with initial board position.
+
+        Args:
+            name (str): Player name.
+            game_id (int): Game ID to associate with.
+            position_x (int): Starting X coordinate.
+            position_y (int): Starting Y coordinate.
+
+        Returns:
+            int: Created player ID.
+        """
+        player_id = await self._generate_player_id()
+        player_data = {
+            "id": player_id,
+            "name": name,
+            "game_id": game_id,
+            "position_x": position_x,
+            "position_y": position_y
+        }
+        # Store player data as JSON string
+        await redis_client.set(self._player_key(player_id), json.dumps(player_data))
+        # Add player ID to the game's player list (as a Redis list)
+        await redis_client.rpush(self._game_players_key(game_id), player_id)
+        return player_id
+
+    async def get_player_by_id(self, player_id: int) -> Dict[str, Any]:
+        """
+        Retrieve player data by ID.
+
+        Args:
+            player_id (int): Player ID.
+
+        Returns:
+            dict: Player data.
+
+        Raises:
+            PlayerNotFound: If no player found.
+        """
+        raw = await redis_client.get(self._player_key(player_id))
+        if not raw:
+            raise PlayerNotFound(f"Player {player_id} not found.")
+        return json.loads(raw)
+
+    async def get_players_in_game(self, game_id: int) -> List[Dict[str, Any]]:
+        """
+        Get all players in a given game.
+
+        Args:
+            game_id (int): Game ID.
+
+        Returns:
+            List[dict]: List of player data dicts.
+        """
+        player_ids = await redis_client.lrange(self._game_players_key(game_id), 0, -1)
+        players = []
+        for pid_bytes in player_ids:
+            pid = int(pid_bytes)
+            player = await self.get_player_by_id(pid)
+            players.append(player)
+        return players
+
+    async def get_current_player(self, game_state: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Determine the current player based on the game state and turn.
+
+        Args:
+            game_state (Dict[str, Any]): Game state dict (must include current_turn and id).
+
+        Returns:
+            dict: Player data for current turn.
+
+        Raises:
+            HTTPException: If game has no players or invalid turn index.
+        """
+        game_id = game_state["id"]
+        current_turn = game_state["current_turn"]
         players = await self.get_players_in_game(game_id)
-        turn = game['current_turn']
-        return players[turn % len(players)]
+        if not players:
+            raise HTTPException(status_code=404, detail="No players in game")
+        index = current_turn % len(players)
+        return players[index]
 
-    async def update_position(self, player_id: int, x: int, y: int) -> str:
+    async def update_position(self, player_id: int, x: int, y: int) -> None:
         """
-        Update a player's position on the board.
+        Update a player's board position.
 
         Args:
             player_id (int): Player ID.
             x (int): New X position.
             y (int): New Y position.
 
-        Returns:
-            str: Execution status or confirmation.
+        Raises:
+            PlayerNotFound: If player does not exist.
         """
-        query = "UPDATE players SET position_x = $1, position_y = $2 WHERE id = $3;"
-        return await self.db.execute(query, x, y, player_id)
+        player = await self.get_player_by_id(player_id)
+        player["position_x"] = x
+        player["position_y"] = y
+        await redis_client.set(self._player_key(player_id), json.dumps(player))
 
     async def award_chip(self, player_id: int, category_id: int) -> None:
         """
-        Award a player a chip for answering a category correctly (if not already awarded).
+        Award a chip to a player if not already awarded.
 
         Args:
             player_id (int): Player ID.
-            category_id (int): Category chip to award.
+            category_id (int): Category chip ID.
         """
-        query = """
-            SELECT 1 FROM player_chips
-            WHERE player_id = $1 AND category_id = $2;
-        """
-        existing = await self.db.fetch_one(query, player_id, category_id)
-        if not existing:
-            await self.db.execute(
-                "INSERT INTO player_chips (player_id, category_id) VALUES ($1, $2);",
-                player_id, category_id
-            )
+        chips_key = self._player_chips_key(player_id)
+        await redis_client.sadd(chips_key, category_id)
 
     async def get_player_chips(self, player_id: int) -> List[int]:
         """
-        Retrieve the list of category chips a player has earned.
+        Retrieve all category chips a player has earned.
 
         Args:
             player_id (int): Player ID.
@@ -147,23 +205,83 @@ class PlayerService:
         Returns:
             List[int]: List of category IDs.
         """
-        query = "SELECT category_id FROM player_chips WHERE player_id = $1;"
-        rows = await self.db.fetch_all(query, player_id)
-        return [row["category_id"] for row in rows]
+        chips_key = self._player_chips_key(player_id)
+        chips = await redis_client.smembers(chips_key)
+        return [int(c) for c in chips]
 
-    async def get_turn_index(self, game_id: int) -> int:
+    async def get_turn_index(self, game_state: Dict[str, Any]) -> int:
+        """
+        Compute the current turn index (modulo number of players).
+
+        Args:
+            game_state (Dict[str, Any]): Game state dict.
+
+        Returns:
+            int: Turn index.
+        """
+        game_id = game_state["id"]
+        current_turn = game_state["current_turn"]
+        players = await self.get_players_in_game(game_id)
+        return current_turn % len(players) if players else 0
+
+    async def add_player_id(self, key: str) -> int:
       """
-      Get the current turn index (modulo number of players).
+      Retrieve the value of a key.
 
       Args:
-          game_id (int): Game ID.
+          key (str): The Redis key.
 
       Returns:
-          int: Turn index.
+          int: Player ID.
       """
-      game = await self.db.fetch_one("SELECT * FROM games WHERE id = $1;", game_id)
-      if not game:
-        raise HTTPException(status_code=404, detail="Game not found")
+      return await redis_client.incr(key)
 
-      players = await self.get_players_in_game(game_id)
-      return game['current_turn'] % len(players) if players else 0
+    async def delete_player(self, player_id: int) -> None:
+        """
+        Delete a player and all related data from Redis.
+
+        This removes:
+        - The player's core data
+        - Their chip set
+        - Their ID from the game's player list
+
+        Args:
+            player_id (int): Player ID to delete.
+
+        Raises:
+            PlayerNotFound: If the player does not exist.
+        """
+        # Fetch player data to identify game
+        player = await self.get_player_by_id(player_id)
+        game_id = player["game_id"]
+
+        # Keys to delete
+        player_key = self._player_key(player_id)
+        chips_key = self._player_chips_key(player_id)
+        game_players_key = self._game_players_key(game_id)
+
+        # Remove player ID from the game's player list
+        await redis_client.lrem(game_players_key, 0, player_id)
+
+        # Delete player data and chips
+        await redis_client.delete(player_key)
+        await redis_client.delete(chips_key)
+
+    async def delete_players_in_game(self, game_id: int) -> None:
+        """
+        Delete all players and their associated data (e.g., chips) for a given game.
+
+        Args:
+            game_id (int): The game ID.
+        """
+        player_ids = await redis_client.lrange(self._game_players_key(game_id), 0, -1)
+        for pid_bytes in player_ids:
+            player_id = int(pid_bytes)
+            # Delete player record
+            await redis_client.delete(self._player_key(player_id))
+            # Delete chip set
+            await redis_client.delete(self._player_chips_key(player_id))
+        # Delete the game's player list
+        await redis_client.delete(self._game_players_key(game_id))
+
+

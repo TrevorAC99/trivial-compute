@@ -45,7 +45,7 @@ class SessionService:
         """
         return f"{self.prefix}:{session_id}"
 
-    async def create_session(self, session_id: str, data: Dict[str, Any], ttl: int = 3600):
+    async def create_session(self, session_id: str, data: Dict[str, Any], ttl: int = 10800):
         """
         Create a new session or overwrite existing session data with a TTL.
 

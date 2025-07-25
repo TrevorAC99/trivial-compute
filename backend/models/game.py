@@ -110,3 +110,16 @@ class BoardState(BaseModel):
     players: List[PlayerResponse]
     current_turn_index: int
     is_finished: bool
+
+
+class RollResponse(BaseModel):
+    """
+    Response schema for a player's die roll and available movement options.
+
+    Attributes:
+        value (int): The result of the die roll (1 to 6).
+        valid_moves (List[Tuple[int, int]]): List of valid board coordinates the player can move to based on the roll.
+    """
+    value: int
+    valid_moves: List[Tuple[int, int]]
+

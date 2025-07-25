@@ -1,33 +1,30 @@
 """
 answer.py
 
-Pydantic model defining the request schema for submitting an
-answer in the game API.
+Pydantic model defining the request schema for submitting
+the result of a player's oral answer as judged by opponents.
 
 Includes:
-- AnswerRequest: Schema for sending a player's answer, indicating
-  correctness and optional movement destination.
+- AnswerResultRequest: Schema for sending the correctness result of a player's answer
+  along with the relevant category ID.
 
-This model ensures input validation, serialization, and clear
-documentation for FastAPI endpoints handling answer submissions.
+This model supports validation and serialization for FastAPI
+endpoints handling answer result submissions where correctness
+is determined externally (e.g., by opponents).
 """
 
 from pydantic import BaseModel
-from typing import Tuple
 
-class AnswerRequest(BaseModel):
+class AnswerResultRequest(BaseModel):
     """
-    Request schema for submitting an answer in a game.
+    Request schema for submitting the result of a player's oral answer,
+    as judged by opponents.
 
     Attributes:
-        game_id (int): ID of the game where the answer is submitted.
-        player_id (int): ID of the player submitting the answer.
-        question_id (int): ID of the question being answered.
-        submitted_answer (str): Answer for the question being answered.
-        destination (Tuple[int, int]): Board coordinates (x, y) for the player’s movement after answering.
+        player_id (int): ID of the player who gave the answer.
+        correct (bool): Whether the opponents judged the answer as correct.
+        category_id (int): Category ID associated with the question/answer.
     """
-    game_id: int
     player_id: int
-    question_id: int
-    submitted_answer: str
-    destination: Tuple[int, int]
+    correct: bool
+    category_id: int

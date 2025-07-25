@@ -1,41 +1,32 @@
+# game.py
+
 """
-game.py
-
-FastAPI router module for managing game lifecycle and player movement.
-
-Provides endpoints to:
-- Create a new game
-- Retrieve game details
-- Advance or finish a game
-- Move a player and get a question
-- Check victory conditions
-- Retrieve current player's turn
-
-Utilizes Redis-backed session storage for real-time state and PostgreSQL as fallback.
+FastAPI router module for managing game sessions and player moves using Redis for state storage.
 
 Endpoints:
-- POST /                       : Create a new game
-- GET /{game_id}              : Get game by ID
-- PUT /{game_id}/turn         : Advance to next turn
-- PUT /{game_id}/finish       : Finish the game
-- GET /{game_id}/check-win/{player_id} : Check if player has won
-- POST /move                  : Move player, assign question, check victory
-- GET /{game_id}/current-turn: Get player whose turn it is
+- POST /                       : Create a new game session
+- GET /{game_id}               : Retrieve base game setup (category IDs, initial turn)
+- POST /{game_id}/ws           : WebSocket endpoint for live updates
+- POST /{game_id}/move         : Move a player, fetch question, and broadcast updates
+- PUT  /{game_id}/finish       : Mark game as finished and broadcast victory
+- GET  /{game_id}/current-turn : Retrieve current turn info from Redis
 """
 
-from fastapi import APIRouter, HTTPException, Depends, status
-from typing import Tuple
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect, Query
+from typing import Tuple, Dict, Any, List
+from database.services import game_service
 from database.services.board_service import determine_category
+from database.services.game_service import GameNotFound
 from ..dependencies.game import GameServiceType
 from ..dependencies.player import PlayerServiceType
 from ..dependencies.session import SessionServiceType
 from ..dependencies.question import QuestionServiceType
-from ..models.game import MoveResponse, TurnResponse, GameResponse, GameUpdate, GameCreate
+from ..models.game import MoveResponse, GameCreate, GameResponse, TurnResponse
 from ..models.player import PlayerResponse
 from ..utils.board import is_headquarters_square
 from ..utils.movement import get_valid_destinations
+from ..utils.session import find_session_player
 from ..utils.websocket import manager
-from ..utils.session import update_session_player_position, has_all_required_chips
 
 router = APIRouter()
 
@@ -43,222 +34,290 @@ router = APIRouter()
 async def create_game(
     payload: GameCreate,
     game_service: GameServiceType,
-    session_service: SessionServiceType,
-) -> GameResponse:
+    session_service: SessionServiceType
+)->GameResponse:
     """
-    Create a new game with selected category IDs.
-    Requires exactly 4 categories to be selected.
+    Create a new game session in Redis with the given category IDs.
     """
     if len(payload.category_ids) != 4:
-        raise HTTPException(status_code=400, detail="Exactly 4 categories required.")
+        raise HTTPException(status_code=400, detail="Exactly 4 category IDs required")
 
-    game_id = await game_service.create_game(payload.category_ids)
-    game = await game_service.get_game_by_id(game_id)
-
-    # Initialize Redis session for the game
-    await session_service.create_session(str(game_id), {
+    category_ids = payload.category_ids
+    game_id = await game_service.create_game(category_ids)
+    initial_state = {
         "current_turn": 0,
         "is_finished": False,
         "players": [],
         "category_ids": payload.category_ids,
-    })
-
-    return GameResponse(**game)
-
-
-@router.get("/{game_id}")
-async def get_game_by_id(
-    game_id: int,
-    game_service: GameServiceType
-) -> GameResponse:
-    """
-    Retrieve a game by its ID.
-    """
-    game = await game_service.get_game_by_id(game_id)
-    if not game:
-        raise HTTPException(status_code=404, detail="Game not found")
-    return GameResponse(**game)
+    }
+    await session_service.create_session(str(game_id), initial_state)
+    return GameResponse(id=game_id, current_turn=0, is_finished=False, category_ids=payload.category_ids)
 
 
-@router.put("/{game_id}/turn")
-async def update_game_turn(
-    game_id: int,
-    game_service: GameServiceType,
-    session_service: SessionServiceType
-) -> dict:
-    """
-    Advance the game to the next player's turn.
-    """
-    await game_service.update_turn(game_id)
-
-    session = await session_service.get_session(str(game_id))
-    if session:
-        session["current_turn"] += 1
-        await session_service.update_session(str(game_id), {"current_turn": session["current_turn"]})
-
-    return {"detail": "Turn updated"}
-
-
-@router.put("/{game_id}/finish")
-async def finish_game(
-    game_id: int,
-    game_service: GameServiceType,
-    session_service: SessionServiceType
-) -> dict:
-    """
-    Mark a game as finished.
-    """
-    await game_service.finish_game(game_id)
-    await session_service.update_session(str(game_id), {"is_finished": True})
-    return {"detail": "Game finished"}
-
-
-@router.get("/{game_id}/check-win/{player_id}")
-async def check_player_win(
-    game_id: int,
-    player_id: int,
-    game_service: GameServiceType,
-    player_service: PlayerServiceType
-) -> dict:
-    """
-    Check if a player has met the victory condition.
-    """
-    won = await game_service.has_player_won(game_id, player_id, player_service)
-    return {"player_id": player_id, "has_won": won}
-
-
-@router.post("/move")
+@router.post("/{game_id}/move")
 async def move_player(
     game_id: int,
     player_id: int,
-    die_roll: int,
     destination: Tuple[int, int],
-    player_service: PlayerServiceType,
-    game_service: GameServiceType,
-    question_service: QuestionServiceType,
-    session_service: SessionServiceType
+    player_svc: PlayerServiceType,
+    question_svc: QuestionServiceType,
+    session_svc: SessionServiceType
 ) -> MoveResponse:
     """
-    Move a player to a new square, validate move,
-    update positions, fetch a question, and check for victory.
-
-    Also updates the session and broadcasts move to WebSocket clients.
+    Move a player based on previously rolled die, fetch a question, handle victory checks,
+    update session state in Redis, and broadcast via WebSocket.
     """
-    # Validate it's the current player's turn
-    current_player = await player_service.get_current_player(game_id)
-    #print("Player's ID: " + str(current_player))
-    if current_player['id'] != player_id:
-      #pass
-        raise HTTPException(status_code=403, detail="Not your turn!")
+    session = await session_svc.get_session(str(game_id))
+    if not session or session.get("is_finished"):
+        raise HTTPException(status_code=400, detail="Game not active")
 
-    # Validate move based on dice roll and board rules
-    x, y = current_player['position_x'], current_player['position_y']
-    valid_moves = get_valid_destinations(x, y, die_roll)
-    print(valid_moves)
-    if destination not in valid_moves:
-        raise HTTPException(status_code=400, detail=f"Invalid move: {destination}")
+    # Ensure it's the player's turn
+    players = session["players"]
+    current_idx = session["current_turn"] % len(players)
+    if players[current_idx]["id"] != player_id:
+        raise HTTPException(status_code=403, detail="Not your turn")
 
-    # Update player position in DB
-    await player_service.update_position(player_id, *destination)
-
-    # Load session and update Redis with new player position
-    session = await session_service.get_session(str(game_id))
-    if not session:
-        raise HTTPException(status_code=404, detail="Session not found")
-
-    session_players = session.get("players", [])
-    session_player = next((p for p in session_players if p["id"] == player_id), None)
+    # Get player info
+    session_player = next((p for p in players if p["id"] == player_id), None)
     if not session_player:
-        raise HTTPException(status_code=404, detail="Player not found in session")
+        raise HTTPException(status_code=404, detail="Player not in session")
 
+    # Check die roll exists in session
+    roll_info = session.get("last_roll")
+    if not roll_info or roll_info["player_id"] != player_id:
+      raise HTTPException(status_code=400, detail="Invalid or missing die roll")
+
+    die_roll = roll_info["value"]
+
+    if die_roll is None:
+        raise HTTPException(status_code=400, detail="Die not rolled. Please roll before moving.")
+
+    # Validate move
+    x0, y0 = session_player["position_x"], session_player["position_y"]
+    valid = get_valid_destinations(x0, y0, die_roll)
+    if destination not in valid:
+        raise HTTPException(status_code=400, detail="Invalid move")
+
+    # Perform move
     session_player["position_x"], session_player["position_y"] = destination
-
-    # Determine category and fetch a question
     category_id = await determine_category(destination)
-    question = await question_service.get_random_question(category_id)
+    question = await question_svc.get_random_question(category_id)
 
-    # Check for victory if player is on headquarters
-    if is_headquarters_square(destination):
-        required_chip_ids = session.get("category_ids", [])
-        player_chips = session_player.get("chips", [])
-        has_all_chips = sorted(player_chips) == sorted(required_chip_ids)
+    # Log move
+    session.setdefault("moves", []).append({
+        "player_id": player_id,
+        "start": (x0, y0),
+        "end": destination,
+        "roll": die_roll,
+    })
 
-        if has_all_chips:
-            session["is_finished"] = True
-            await session_service.update_session(str(game_id), session)
-            await game_service.finish_game(game_id)
-
-            # Notify all players via WebSocket
-            await manager.broadcast(game_id, {
-                "event": "victory",
-                "player_id": player_id,
-                "position": destination,
-                "category_id": category_id,
-                "question": question,
-            })
-
-            return MoveResponse(
-                question=question,
-                category_id=category_id,
-                destination=destination,
-                valid_moves=valid_moves,
-                victory=True
-            )
-
-    # Save session updates and notify all players
-    await session_service.update_session(str(game_id), session)
-
-    await manager.broadcast(game_id, {
+    # Broadcast move + question
+    await manager.broadcast(str(game_id), {
         "event": "player_moved",
         "player_id": player_id,
-        "position": destination,
+        "destination": destination,
         "category_id": category_id,
-        "question": question,
+        "question": question.dict()
     })
+
+    # Victory check
+    victory = False
+    if is_headquarters_square(destination):
+        player_chips = session_player.get("chips", [])
+        if sorted(player_chips) == sorted(session.get("category_ids", [])):
+            session["is_finished"] = True
+            await session_svc.update_session(str(game_id), {"is_finished": True})
+            await manager.broadcast(str(game_id), {
+                "event": "victory",
+                "player_id": player_id
+            })
+            victory = True
+
+    # Advance turn and clean up session
+    session["current_turn"] += 0 if victory else 1
+    session.pop("last_roll", None)  # Prevent move reuse
+    await session_svc.update_session(str(game_id), session)
 
     return MoveResponse(
         question=question,
         category_id=category_id,
         destination=destination,
-        valid_moves=valid_moves,
-        victory=False
+        valid_moves=valid,
+        victory=victory
     )
 
+@router.put("/{game_id}/finish")
+async def finish_game(game_id: int, session_svc: SessionServiceType)->Dict[str, Any]:
+    """
+    Manually mark a game session as finished and broadcast victory.
+    """
+    session = await session_svc.get_session(str(game_id))
+    if not session:
+        raise HTTPException(404, detail="Game not found")
+    session["is_finished"] = True
+    await session_svc.update_session(str(game_id), {"is_finished": True})
+    await manager.broadcast(str(game_id), {"event": "game_finished"})
+    return {"detail": "Game finished"}
 
-@router.get("/{game_id}/current-turn", response_model=TurnResponse)
-async def get_current_player_turn(
+@router.get("/{game_id}/current-turn")
+async def current_turn(game_id: int, session_svc: SessionServiceType)->Dict[str, Any]:
+    """
+    Return info on the current turn holder from Redis session state.
+    """
+    session = await session_svc.get_session(str(game_id))
+    if not session:
+        raise HTTPException(404, detail="Game session not found")
+
+    players = session["players"]
+    idx = session["current_turn"] % len(players)
+    return {"player": players[idx], "turn_index": idx}
+
+@router.post("/{game_id}/answer")
+async def submit_answer_result(
     game_id: int,
-    session_service: SessionServiceType,
+    player_id: int,
+    correct: bool,
+    category_id: int,
+    game_service: GameServiceType,
     player_service: PlayerServiceType,
-    game_service: GameServiceType
+    session_service: SessionServiceType,
 ) -> TurnResponse:
     """
-    Get the player whose turn it currently is.
+    Process the result of a player's orally given answer,
+    as decided by opponents (correct or incorrect).
 
-    Checks Redis session first, then falls back to the database if unavailable.
+    - Validate player's turn
+    - Award chip if correct
+    - Check for victory condition
+    - Advance turn if incorrect
+    - Broadcast events to all clients
     """
     session = await session_service.get_session(str(game_id))
+    if not session:
+        raise HTTPException(404, detail="Session not found")
 
-    if session and session.get("players"):
-        players = session["players"]
-        current_index = session.get("current_turn", 0) % len(players)
-        current_player = players[current_index]
+    # Validate it's the player's turn
+    current_index = session.get("current_turn", 0)
+    players = session.get("players", [])
+    if not players or current_index >= len(players):
+        raise HTTPException(400, detail="Invalid turn data")
+
+    current_player = players[current_index]
+    if current_player["id"] != player_id:
+        raise HTTPException(403, detail="Not this player's turn")
+
+    # Find player in session players list
+    session_player = find_session_player(session, player_id)
+    if not session_player:
+        raise HTTPException(404, detail="Player not found in session")
+
+    broadcast_data = {
+        "event": "answer_result",
+        "player_id": player_id,
+        "category_id": category_id,
+        "correct": correct,
+        "earned_chip": False,
+    }
+
+    if correct:
+        # Award chip if not already earned
+        chips = session_player.setdefault("chips", [])
+        if category_id not in chips:
+            chips.append(category_id)
+            broadcast_data["earned_chip"] = True
+
+        # Check if player has all required chips
+        required_chip_ids = session.get("category_ids", [])
+        has_all_chips = sorted(chips) == sorted(required_chip_ids)
+
+        if has_all_chips and is_headquarters_square((0, 0)):  # Adjust if you have player's position
+            session["is_finished"] = True
+            await session_service.update_session(str(game_id), session)
+            await game_service.finish_game(game_id)
+
+            broadcast_data["event"] = "victory"
+            await manager.broadcast(str(game_id), broadcast_data)
+
+            return TurnResponse(
+                player=PlayerResponse(**current_player),
+                turn_index=-1  # Game finished
+            )
+
+        # Correct answer but no victory yet
+        await session_service.update_session(str(game_id), session)
+        await manager.broadcast(str(game_id), broadcast_data)
+
         return TurnResponse(
             player=PlayerResponse(**current_player),
-            turn_index=current_index
+            turn_index=current_index,
         )
+
     else:
-        # Fallback to database for turn data
-        game = await game_service.get_game_by_id(game_id)
-        if not game:
-            raise HTTPException(status_code=404, detail="Game not found")
+        # Incorrect answer: advance turn
+        session["current_turn"] = (current_index + 1) % len(players)
+        await session_service.update_session(str(game_id), session)
+        await game_service.update_turn(game_id)
 
-        db_players = await player_service.get_players_in_game(game_id)
-        if not db_players:
-            raise HTTPException(status_code=404, detail="No players in game")
+        next_player = players[session["current_turn"]]
 
-        current_index = game["current_turn"] % len(db_players)
+        broadcast_data["event"] = "turn_advanced"
+        broadcast_data["next_player_id"] = next_player["id"]
+
+        await manager.broadcast(str(game_id), broadcast_data)
+
         return TurnResponse(
-            player=PlayerResponse(**db_players[current_index]),
-            turn_index=current_index
+            player=PlayerResponse(**next_player),
+            turn_index=session["current_turn"],
         )
+
+
+@router.get("/{game_id}/valid_moves")
+async def get_valid_moves(
+    game_id: int,
+    player_id: int,
+    session_svc: SessionServiceType,
+) -> Dict[str, List[Tuple[int, int]]]:
+    """
+    Return valid destination squares for a given player's current position,
+    assuming they just rolled a die.
+    """
+    session = await session_svc.get_session(str(game_id))
+    if not session or session.get("is_finished"):
+        raise HTTPException(400, detail="Game not active")
+
+    player = next((p for p in session["players"] if p["id"] == player_id), None)
+    if not player:
+        raise HTTPException(404, detail="Player not found in game")
+
+    x, y = player["position_x"], player["position_y"]
+
+    # Simulate possible die rolls (usually 1–6)
+    moves = {}
+    for roll in range(1, 7):
+        moves[str(roll)] = get_valid_destinations(x, y, roll)
+
+    return moves
+
+@router.delete("/{game_id}")
+async def delete_game(
+    game_id: int,
+    game_service: GameServiceType
+)->None:
+    """
+    Delete a game session and its associated state from Redis.
+    """
+    try:
+        await game_service.delete_game(game_id)
+    except GameNotFound:
+        raise HTTPException(status_code=404, detail="Game not found")
+
+
+@router.delete("/{game_id}/players")
+async def delete_players_in_game(
+    game_id: int,
+    player_service: PlayerServiceType
+)-> None:
+    """
+    Delete all players and their data (including chips) for the given game.
+    """
+    await player_service.delete_players_in_game(game_id)

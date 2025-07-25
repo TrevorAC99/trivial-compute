@@ -1,99 +1,171 @@
 """
 game_service.py
 
-Provides database-backed logic for managing game state in the trivial-compute game.
+This module defines the GameService class, which manages the game state
+in Redis for the trivial-compute game.
 
-This service interacts with the `games` table in the database and exposes
-functions to create a game, retrieve its state, update the turn, mark the game
-as finished, and determine whether a player has won.
+Responsibilities include:
+- Creating a new game session with category IDs
+- Retrieving and updating game state stored in Redis
+- Managing game turn progression and finish status
+- Checking if a player has won based on collected chips
 
 Dependencies:
-- Relies on the `Database` class for database interaction.
-- Depends on `PlayerService` for player chip checks in win conditions.
+- redis_client: Async Redis client for interacting with Redis storage.
+- PlayerService: Used to query player chip data for win condition checks.
 
 Exports:
-- GameService: Core service class for game logic.
+- GameService: Core service class for game state management in Redis.
 """
 
-from typing import List, Dict, Any, Optional
-from database.connection.db import Database
+from typing import List, Dict, Any
+from database.connection.redis_client import redis_client
 from fastapi import HTTPException
+import json
+
+
+class GameNotFound(Exception):
+    """Exception raised when a game session is not found in Redis."""
+    pass
 
 
 class GameService:
-    def __init__(self, db: Database):
+    def __init__(self, prefix: str = "game"):
         """
-        Initialize the service with a Database instance.
+        Initialize the GameService with a Redis key prefix.
 
         Args:
-            db (Database): The database connection handler.
+            prefix (str): Redis key prefix for namespacing game sessions.
         """
-        self.db = db
+        self.prefix = prefix
+
+    def _key(self, game_id: int) -> str:
+        """
+        Generate the Redis key for storing game state.
+
+        Args:
+            game_id (int): The game ID.
+
+        Returns:
+            str: Redis key string.
+        """
+        return f"{self.prefix}:{game_id}"
 
     async def create_game(self, category_ids: List[int]) -> int:
         """
-        Create a new game with the given list of category IDs.
+        Create a new game session with given categories and default state.
 
         Args:
-            category_ids (List[int]): Exactly 4 category IDs for the game.
+            category_ids (List[int]): List of 4 category IDs.
 
         Returns:
-            int: The ID of the newly created game.
+            int: Generated game ID.
         """
-        query = """
-            INSERT INTO games (current_turn, is_finished, category_ids)
-            VALUES (0, FALSE, $1)
-            RETURNING id;
-        """
-        return await self.db.insert_and_return_id(query, category_ids)
+        # In Redis, you can use an atomic counter for game IDs
+        game_id = await redis_client.incr(f"{self.prefix}:id_counter")
+        game_state = {
+            "current_turn": 0,
+            "is_finished": False,
+            "category_ids": category_ids,
+        }
+        await redis_client.set(self._key(game_id), json.dumps(game_state))
+        return game_id
 
-    async def get_game_by_id(self, game_id: int) -> dict:
+    async def get_game(self, game_id: int) -> Dict[str, Any]:
         """
-        Retrieve a game record by its ID.
+        Retrieve the game state by ID.
 
         Args:
-            game_id (int): The ID of the game to retrieve.
+            game_id (int): The game ID.
 
         Returns:
-            dict: Game data.
+            Dict[str, Any]: The game state.
+
+        Raises:
+            GameNotFound: If no game state exists for given ID.
         """
-        game = await self.db.fetch_one("SELECT * FROM games WHERE id = $1;", game_id)
-        if not game:
-            raise HTTPException(status_code=404, detail="Game not found")
-        return dict(game)
+        raw = await redis_client.get(self._key(game_id))
+        if not raw:
+            raise GameNotFound(f"Game {game_id} not found.")
+        return json.loads(raw)
+
+    async def save_game(self, game_id: int, game_state: Dict[str, Any]) -> None:
+        """
+        Save the updated game state back to Redis.
+
+        Args:
+            game_id (int): The game ID.
+            game_state (Dict[str, Any]): The new game state.
+        """
+        await redis_client.set(self._key(game_id), json.dumps(game_state))
 
     async def update_turn(self, game_id: int) -> None:
         """
-        Increment the turn counter for a given game.
+        Increment the current turn counter of the game.
 
         Args:
             game_id (int): The game ID.
+
+        Raises:
+            GameNotFound: If the game does not exist.
         """
-        query = "UPDATE games SET current_turn = current_turn + 1 WHERE id = $1;"
-        await self.db.execute(query, game_id)
+        game_state = await self.get_game(game_id)
+        game_state["current_turn"] += 1
+        await self.save_game(game_id, game_state)
 
     async def finish_game(self, game_id: int) -> None:
         """
-        Mark a game as finished.
+        Mark the game as finished.
 
         Args:
             game_id (int): The game ID.
+
+        Raises:
+            GameNotFound: If the game does not exist.
         """
-        query = "UPDATE games SET is_finished = TRUE WHERE id = $1;"
-        await self.db.execute(query, game_id)
+        game_state = await self.get_game(game_id)
+        game_state["is_finished"] = True
+        await self.save_game(game_id, game_state)
 
     async def has_player_won(self, game_id: int, player_id: int, player_service) -> bool:
         """
-        Determine if a player has collected all required category chips and won.
+        Check if the player has collected all category chips to win.
 
         Args:
             game_id (int): The game ID.
             player_id (int): The player ID.
-            player_service: An instance of PlayerService to fetch player chips.
+            player_service: Instance of PlayerService for chip retrieval.
 
         Returns:
-            bool: True if player has all required chips, False otherwise.
+            bool: True if player has won, False otherwise.
+
+        Raises:
+            GameNotFound: If the game does not exist.
         """
-        game = await self.get_game_by_id(game_id)
-        player_chips = await player_service.get_player_chips(player_id)
-        return set(game["category_ids"]).issubset(set(player_chips))
+        game_state = await self.get_game(game_id)
+        player_chips = await player_service.get_player_chips(game_id, player_id)
+        return set(game_state["category_ids"]).issubset(set(player_chips))
+
+
+    async def delete_game(self, game_id: int) -> None:
+        """
+        Delete a game session from Redis.
+
+        This removes:
+        - The core game state stored under its Redis key.
+
+        Args:
+            game_id (int): The ID of the game to delete.
+
+        Raises:
+            GameNotFound: If the game does not exist.
+        """
+        key = self._key(game_id)
+        exists = await redis_client.exists(key)
+        if not exists:
+            raise GameNotFound(f"Game {game_id} not found.")
+        await redis_client.delete(key)
+
+
+
+
