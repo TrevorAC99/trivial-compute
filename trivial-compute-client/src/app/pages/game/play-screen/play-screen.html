@@ -1,5 +1,6 @@
 <app-board
     [players]="players()"
-    [currentPlayerId]="currentPlayerId()"
-    [validMoveOptions]="validMoveOptions()"
-    (boardClick)="onBoardClick($event)" />
+    [currentPlayerId]="currentTurn()?.player?.id"
+    [validMoveOptions]="validMoves()"
+    (boardClick)="onBoardClick($event)"
+/>

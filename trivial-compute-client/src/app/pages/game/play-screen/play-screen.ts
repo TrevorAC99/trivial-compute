@@ -1,42 +1,47 @@
-import { Component, input, signal } from '@angular/core';
+
+import { Component, input, output, EventEmitter } from '@angular/core';
 import { Board } from '../board/board';
 import { Player, Color, GridCoordinate, BoardClickEvent } from '../common';
+import { PlayerResponse } from '../../../core/models/player.model';
+import { GameResponse, TurnResponse } from '../../../core/models/game.model';
 
 @Component({
   selector: 'app-play-screen',
+  standalone: true,
   imports: [Board],
-  templateUrl: './play-screen.html',
-  styleUrl: './play-screen.scss'
+  templateUrl: './play-screen.html'
 })
 export class PlayScreen {
-  players = input.required<Player[], string[]>({
-    transform: (playerNames) => {
-      return playerNames.map((name, index) => {
-        return {
-          id: index,
-          name: name,
-          color: assignColor(index),
-          chips: new Set(),
-          x: 4,
-          y: 4,
-        };
-      });
-    }
+  players = input.required<Player[], PlayerResponse[]>({
+    transform: (responses: PlayerResponse[]) =>
+      responses.map((player, index) => ({
+        id: player.id,
+        name: player.name,
+        color: assignColor(index),
+        chips: new Set(player.chips),
+        x: player.position_x,
+        y: player.position_y,
+      }))
   });
 
-  currentPlayerId = signal<number>(0); // Currently dummy value
-  validMoveOptions = signal<GridCoordinate[]>([{x: 0, y: 1}]);
+  gameState = input<GameResponse | null>();
+  currentTurn = input<TurnResponse>();
+  validMoves = input.required<GridCoordinate[], [number, number][]>({
+    alias: 'validMoveOptions',
+    transform: (moves: [number, number][]) =>
+      moves ? moves.map(([x, y]) => ({ x, y } as GridCoordinate)) : []
+  });
+
+  onMove = output<{playerId: number, destination: [number, number]}>();
 
   onBoardClick(event: BoardClickEvent) {
-    console.log(`Click event on square ${event.x}, ${event.y}, ${event.horizontal}, ${event.vertical}`);
-  }
-
-  nextPlayer() {
-    this.currentPlayerId.update((current) => (current + 1) % this.players().length)
-  }
-
-  d6() {
-    return Math.floor(Math.random() * 6) + 1;
+    const currentPlayer = this.currentTurn()?.player;
+    if (currentPlayer) {
+      this.onMove.emit({
+        playerId: currentPlayer.id,
+        destination: [event.x, event.y]
+      });
+    }
   }
 }
 

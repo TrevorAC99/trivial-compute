@@ -1,19 +1,140 @@
-@if (!playing) {
-  @for (player of players(); track $index) {
-    <div style="display: flex; flex-direction: row;">
-      <button (click)="removePlayer($index)">X</button>
-      <button (click)="playerUp($index)" [disabled]="$index === 0">Up</button>
-      <button (click)="playerDown($index)" [disabled]="$index === players().length - 1">Down</button>
-      <div>{{ player }}</div>
+<div class="game-layout">
+  <!-- Left sidebar with game updates -->
+  <div class="game-updates">
+    <h3>Game Updates</h3>
+    <div class="updates-container">
+      @for (update of gameUpdates(); track update.timestamp) {
+        <div class="update-item" [class]="update.type">
+          <span class="timestamp">{{ formatTimestamp(update.timestamp) }}</span>
+          <span class="player-name">
+            {{ getPlayerName(update.playerId) }}
+          </span>
+          <span class="message">{{ update.message }}</span>
+        </div>
+      }
     </div>
-  }
-  <form [formGroup]="formGroup" (ngSubmit)="addPlayer()">
-    <label for="playerName">Name: </label>
-    <input id="playerName" type="text" formControlName="playerName" required>
-    <button type="submit" [disabled]="!formGroup.valid || (players().length === 4)">Add</button>
-  </form>
-  <button (click)="playing = true" [disabled]="players().length < 1">Start</button>
-}
-@else {
-  <app-play-screen [players]="players()"></app-play-screen>
-}
+  </div>
+
+  <!-- Center - main game content -->
+  <div class="game-content">
+    @if (!playing) {
+      <div class="game-setup">
+        <h2>Game Setup</h2>
+
+        <div class="players-list">
+          @for (player of players(); track player.id) {
+            <div class="player-row" [class.even]="player.rank % 2 === 0">
+              <div class="player-rank">#{{ player.rank }}</div>
+              <div class="player-info">
+                <span class="player-name">{{ player.name }}</span>
+                @if (player.chips?.length) {
+                  <span class="player-chips">
+                    Chips: {{ player.chips.join(', ') }}
+                  </span>
+                }
+              </div>
+              <div class="player-controls">
+                <button
+                  (click)="movePlayerRank(player.id, 'up')"
+                  class="rank-btn"
+                  [disabled]="player.rank === 1"
+                  title="Move Up"
+                >↑</button>
+                <button
+                  (click)="movePlayerRank(player.id, 'down')"
+                  class="rank-btn"
+                  [disabled]="player.rank === players().length"
+                  title="Move Down"
+                >↓</button>
+                <button
+                  (click)="confirmDeletePlayer(player.id)"
+                  class="remove-btn"
+                  title="Remove Player"
+                >×</button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <form [formGroup]="formGroup" (ngSubmit)="addPlayer()" class="player-form">
+          <label for="playerName">Player Name:</label>
+          <input
+            id="playerName"
+            type="text"
+            formControlName="playerName"
+            required
+            placeholder="Enter player name"
+            [maxLength]="20"
+          >
+          <button
+            type="submit"
+            [disabled]="!formGroup.valid || (players().length === 4)"
+            class="add-btn"
+          >Add Player</button>
+        </form>
+
+        <button
+          (click)="startGame()"
+          [disabled]="players().length < 2"
+          class="start-btn"
+        >Start Game</button>
+      </div>
+    } @else {
+      <app-play-screen
+        [players]="players()"
+        [gameState]="gameState()"
+        [currentTurn]="currentTurn()"
+        [validMoveOptions]="getValidMovesForRoll()"
+        (onMove)="makeMove($event.playerId, $event.destination)"
+      />
+    }
+  </div>
+
+  <!-- Right sidebar with game stats -->
+  <div class="game-stats">
+    <h3>Game Statistics</h3>
+    <div class="stats-container">
+      <div class="stat-item">
+        <label>Time Elapsed</label>
+        <span>{{ gameStats().timeElapsed }}</span>
+      </div>
+      <div class="stat-item">
+        <label>Current Round</label>
+        <span>{{ gameStats().currentRound }}</span>
+      </div>
+      <div class="stat-item">
+        <label>Total Moves</label>
+        <span>{{ gameStats().totalMoves }}</span>
+      </div>
+      <div class="stat-item">
+        <label>Questions</label>
+        <span>{{ gameStats().correctAnswers }}/{{ gameStats().questionsAnswered }}</span>
+      </div>
+
+      <div class="player-stats">
+        <h4>Player Progress</h4>
+        @for (player of players(); track player.id) {
+          <div class="player-stat-row" [class.current-turn]="isPlayerTurn(player.id)">
+            <div class="player-stat-header">
+              <span class="player-name">{{ player.name }}</span>
+              <span class="player-position">
+                ({{ player.position_x }}, {{ player.position_y }})
+              </span>
+            </div>
+            <div class="player-chips-progress">
+              <div class="chips-container">
+                @for (category of gameCategories; track category) {
+                  <div
+                    class="chip"
+                    [class.collected]="hasChip(player, category)"
+                    [attr.data-category]="category"
+                  ></div>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>
