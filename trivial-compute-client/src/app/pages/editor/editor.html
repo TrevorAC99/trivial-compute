@@ -117,7 +117,7 @@
                     >
                   </p>
                   <ng-container *ngIf="question.options?.length">
-                    <p><strong>Question Choices:</strong></p>
+                    <p><strong>Additional Choices:</strong></p>
                     <ul class="options-list">
                       <li *ngFor="let opt of question.options">{{ opt }}</li>
                     </ul>
@@ -266,7 +266,7 @@
           *ngIf="questionDialog.data.type === 'multiple_choice'"
           class="mc-options"
         >
-          <label>Question Choices</label>
+          <label>Additional Choices</label>
           <small class="form-hint">
             Enter at least one extra choice—these appear as incorrect
             distractors.
