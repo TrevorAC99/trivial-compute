@@ -1,5 +1,3 @@
-
-
 export type QuestionType = 'multiple_choice' | 'free_response';
 
 export type DifficultyLevel = 'easy' | 'medium' | 'hard';

@@ -18,3 +18,8 @@ export interface ChipResponse {
   player_id: string;
   category_ids: number[];
 }
+
+export interface RankedPlayer extends PlayerResponse {
+  rank: number;
+  joinOrder: number;
+}

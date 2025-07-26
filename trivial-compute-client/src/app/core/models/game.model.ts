@@ -1,3 +1,9 @@
+import {Component, OnDestroy, OnInit} from '@angular/core';
+import {PlayScreen} from '../../pages/game/play-screen/play-screen';
+import {ReactiveFormsModule} from '@angular/forms';
+import {DatePipe} from '@angular/common';
+import {Subject} from 'rxjs';
+
 export interface GameCreate {
   category_ids: number[];
 }
@@ -25,4 +31,26 @@ export interface MoveResponse {
 export interface RollResponse {
   value: number;
   valid_moves: [number, number][];
+}
+
+export interface GameMoveEvent {
+  playerId: number;
+  destination: [number, number];
+}
+
+
+export interface GameUpdate {
+  type: 'move' | 'roll' | 'answer' | 'victory' | 'turn';
+  timestamp: Date;
+  message: string;
+  playerId: number;
+  details?: any;
+}
+
+export interface GameStats {
+  totalMoves: number;
+  questionsAnswered: number;
+  correctAnswers: number;
+  currentRound: number;
+  timeElapsed: string;
 }
