@@ -152,16 +152,15 @@
     font-size: 1rem;
     font-weight: 600;
     color: #2a74d9;
-    margin: 0;            // reset any default
-    flex-shrink: 0;       // don’t let it compress
+    margin: 0;
+    flex-shrink: 0;
   }
 
   .category-actions {
     display: flex;
     align-items: center;
-    gap: 0.5rem;          // tighten up spacing
-    margin-left: 1rem;    // nudge actions closer to title
-  }
+    gap: 0.5rem;
+    margin-left: 1rem;
 
   .category-toggle-arrow {
     display: inline-block;
