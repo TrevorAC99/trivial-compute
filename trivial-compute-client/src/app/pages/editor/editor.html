@@ -1,298 +1,354 @@
 <div class="editor-page">
-   <div class="editor-header">
-      <h1>Trivial Compute: Question Editor</h1>
-      <p>
-         Build and customize your own trivia-style categories and questions to
-         power your interactive learning experience.
-      </p>
-   </div>
-   <div class="action-buttons">
-      <button class="toggle-btn" (click)="openCategoryDialog()">+ Add Category</button>
-      <button class="toggle-btn" (click)="openQuestionDialog()">+ Add Question</button>
-   </div>
-   <div class="bubble-section" [class.open]="categoryOpen['viewCategories']">
-      <div class="section-header">
-         <div class="section-toggle" (click)="toggleSection('viewCategories')">
-            <span class="arrow" [class.open]="categoryOpen['viewCategories']"></span>
-            <span>Categories and Questions</span>
-         </div>
-         <p class="section-description">
-            Manage your existing categories and their questions. You can edit or
-            delete them below.
-         </p>
+  <div class="editor-header">
+    <h1>Trivial Compute: Question Editor</h1>
+    <p>
+      Build and customize your own trivia-style categories and questions to
+      power your interactive learning experience.
+    </p>
+  </div>
+
+  <div class="action-buttons">
+    <button class="toggle-btn" (click)="openCategoryDialog()">+ Add Category</button>
+    <button class="toggle-btn" (click)="openQuestionDialog()">+ Add Question</button>
+  </div>
+
+  <div class="bubble-section" [class.open]="categoryOpen['viewCategories']">
+    <div class="section-header">
+      <div class="section-toggle" (click)="toggleSection('viewCategories')">
+        <span class="arrow" [class.open]="categoryOpen['viewCategories']"></span>
+        <span>Categories and Questions</span>
       </div>
-      <div class="bubble-content">
-         <div *ngIf="categories.length === 0" class="no-categories">
-            <p>No categories available.</p>
-         </div>
-         <div
-         *ngFor="let category of categories"
-         class="category-block"
-         [class.open]="categoryOpenStates[category.id!]"
-         [ngStyle]="{ 'border-left-color': category.color }"
-         >
-         <div class="category-header">
-            <span
+      <p class="section-description">
+        Manage your existing categories and their questions. You can edit or
+        delete them below.
+      </p>
+    </div>
+
+    <div class="bubble-content">
+      <div *ngIf="categories.length === 0" class="no-categories">
+        <p>No categories available.</p>
+      </div>
+
+      <div
+        *ngFor="let category of categories"
+        class="category-block"
+        [class.open]="categoryOpenStates[category.id!]"
+        [ngStyle]="{ 'border-left-color': category.color }"
+      >
+        <div class="category-header">
+          <span
             class="category-toggle-arrow arrow"
             [class.open]="categoryOpenStates[category.id!]"
             (click)="toggleCategorySection(category.id!)"
-            title="{{ categoryOpenStates[category.id!] ? 'Hide Questions' : 'Show Questions' }}"
-            ></span>
-            <div class="category-title">
-               <span class="category-name">{{ category.name }}</span>
-            </div>
-            <div class="category-actions">
-               <button class="toggle-btn" (click)="openCategoryDialog(category)">Edit</button>
-               <button class="toggle-btn" (click)="confirmDeleteCategory(category.id!)">Delete</button>
-            </div>
-         </div>
-         <div class="bubble-content" *ngIf="categoryOpenStates[category.id!]">
+            title="{{
+              categoryOpenStates[category.id!]
+                ? 'Hide Questions'
+                : 'Show Questions'
+            }}"
+          ></span>
+          <div class="category-title">
+            <span class="category-name">{{ category.name }}</span>
+          </div>
+          <div class="category-actions">
+            <button
+              class="toggle-btn"
+              (click)="openCategoryDialog(category)"
+            >
+              Edit
+            </button>
+            <button
+              class="toggle-btn"
+              (click)="confirmDeleteCategory(category.id!)"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+
+        <div class="bubble-content" *ngIf="categoryOpenStates[category.id!]">
+          <div
+            *ngIf="getCategoryQuestions(category.id!).length === 0"
+            class="no-questions"
+          >
+            This category has no available questions.
+          </div>
+
+          <div class="question-list">
             <div
-               *ngIf="getCategoryQuestions(category.id!).length === 0"
-               class="no-questions"
-               >
-               This category has no available questions.
-            </div>
-            <div class="question-list">
-               <div
-                  *ngFor="let question of getCategoryQuestions(category.id!)"
-                  class="question-item"
-                  >
-                  <div class="question-block">
-                     <div class="question-header">
-                        <span class="question-title">{{ question.question_text }}</span>
-                        <div class="question-actions">
-                           <button
-                              class="toggle-btn"
-                              (click)="openQuestionDialog(question)"
-                              >
-                           Edit
-                           </button>
-                           <button
-                              class="toggle-btn"
-                              (click)="confirmDeleteQuestion(question.id!)"
-                              >
-                           Delete
-                           </button>
-                        </div>
-                     </div>
-                     <div class="question-details">
-                        <p><strong>Answer:</strong>&nbsp;{{ question.answer }}</p>
-                        <p><strong>Type:</strong>&nbsp;{{ normalizeLabels(question.type) }}</p>
-                        <p><strong>Difficulty:</strong>&nbsp;{{ normalizeLabels(question.difficulty) }}</p>
-                        <p *ngIf="question.media_url">
-                           <strong>Media URL:</strong>&nbsp;
-                           <a [href]="question.media_url" target="_blank">{{ question.media_url }}</a>
-                        </p>
-                        <ng-container *ngIf="question.options?.length">
-                           <p><strong>Question Choices:</strong></p>
-                           <ul class="options-list">
-                              <li *ngFor="let opt of question.options">{{ opt }}</li>
-                           </ul>
-                        </ng-container>
-                     </div>
+              *ngFor="let question of getCategoryQuestions(category.id!)"
+              class="question-item"
+            >
+              <div class="question-block">
+                <div class="question-header">
+                  <span class="question-title">{{
+                    question.question_text
+                  }}</span>
+                  <div class="question-actions">
+                    <button
+                      class="toggle-btn"
+                      (click)="openQuestionDialog(question)"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      class="toggle-btn"
+                      (click)="confirmDeleteQuestion(question.id!)"
+                    >
+                      Delete
+                    </button>
                   </div>
-               </div>
+                </div>
+                <div class="question-details">
+                  <p><strong>Answer:</strong> {{ question.answer }}</p>
+                  <p>
+                    <strong>Type:</strong>
+                    {{ normalizeLabels(question.type) }}
+                  </p>
+                  <p>
+                    <strong>Difficulty:</strong>
+                    {{ normalizeLabels(question.difficulty) }}
+                  </p>
+                  <p *ngIf="question.media_url">
+                    <strong>Media URL:</strong>
+                    <a
+                      [href]="question.media_url"
+                      target="_blank"
+                      >{{ question.media_url }}</a
+                    >
+                  </p>
+                  <ng-container *ngIf="question.options?.length">
+                    <p><strong>Question Choices:</strong></p>
+                    <ul class="options-list">
+                      <li *ngFor="let opt of question.options">{{ opt }}</li>
+                    </ul>
+                  </ng-container>
+                </div>
+              </div>
             </div>
-         </div>
+          </div>
+        </div>
       </div>
-   </div>
-</div>
-<div class="modal-backdrop" *ngIf="categoryDialog.visible">
-   <div class="modal-dialog">
-      <h3>{{ categoryDialog.isEdit ? 'Edit Category' : 'Add Category' }}</h3>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="categoryDialog.visible">
+    <div class="modal-dialog">
+      <h3>
+        {{ categoryDialog.isEdit ? 'Edit Category' : 'Add Category' }}
+      </h3>
       <form (ngSubmit)="saveCategoryDialog()" #catForm="ngForm">
-      <p
-         style="font-size: 0.90rem; margin-top: -0.5rem; color: #666;"
-         >
-         <span style="color: red;">*</span> Indicates a required field
-      </p>
-      <div class="form-group">
-         <label>Category Name <span class="required-asterisk">*</span></label>
-         <input
-         type="text"
-         [(ngModel)]="categoryDialog.data.name"
-         name="dlgCatName"
-         required
-         />
-      </div>
-      <div class="form-group">
-         <label>Color <span class="required-asterisk">*</span></label>
-         <select
-         [(ngModel)]="categoryDialog.data.color"
-         name="dlgCatColor"
-         required
-         >
-         <option
-         *ngFor="let c of categoryColors"
-         [value]="c.value"
-         [disabled]="
-         isColorAvailable(c.value) &&
-         (!categoryDialog.isEdit ||
-         c.value !== categoryDialog.data.color)
-         "
-         >
-         {{ c.label }}
-         </option>
-         </select>
-      </div>
-      <div class="modal-actions">
-         <button class="toggle-btn" type="submit" [disabled]="catForm.invalid">
-         {{ categoryDialog.isEdit ? 'Save' : 'Add' }}
-         </button>
-         <button
+        <p
+          style="font-size: 0.90rem; margin-top: -0.5rem; color: #666;"
+        >
+          <span style="color: red;">*</span> Indicates a required field
+        </p>
+        <div class="form-group">
+          <label>
+            Category Name <span class="required-asterisk">*</span>
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="categoryDialog.data.name"
+            name="dlgCatName"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label>
+            Color <span class="required-asterisk">*</span>
+          </label>
+          <select
+            [(ngModel)]="categoryDialog.data.color"
+            name="dlgCatColor"
+            required
+          >
+            <option
+              *ngFor="let c of categoryColors"
+              [value]="c.value"
+              [disabled]="
+                isColorAvailable(c.value) &&
+                (!categoryDialog.isEdit || c.value !== categoryDialog.data.color)
+              "
+            >
+              {{ c.label }}
+            </option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button
+            class="toggle-btn"
+            type="submit"
+            [disabled]="catForm.invalid"
+          >
+            {{ categoryDialog.isEdit ? 'Save' : 'Add' }}
+          </button>
+          <button
             class="toggle-btn"
             type="button"
             (click)="closeCategoryDialog()"
-            >
-         Cancel
-         </button>
-      </div>
+          >
+            Cancel
+          </button>
+        </div>
       </form>
-   </div>
-</div>
-<!-- QUESTION DIALOG -->
-<div class="modal-backdrop" *ngIf="questionDialog.visible">
-   <div class="modal-dialog">
-      <h3>{{ questionDialog.isEdit ? 'Edit Question' : 'Add Question' }}</h3>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" *ngIf="questionDialog.visible">
+    <div class="modal-dialog">
+      <h3>
+        {{ questionDialog.isEdit ? 'Edit Question' : 'Add Question' }}
+      </h3>
       <form (ngSubmit)="saveQuestionDialog()" #qForm="ngForm">
-      <p
-         style="font-size: 0.90rem; margin-top: -0.5rem; color: #666;"
-         >
-         <span style="color: red;">*</span> Indicates a required field
-      </p>
-      <div class="form-group">
-         <label>Category <span class="required-asterisk">*</span></label>
-         <select
-         [(ngModel)]="questionDialog.data.category_id"
-         name="dlgCategory"
-         required
-         >
-         <option *ngFor="let c of categories" [value]="c.id">
-         {{ c.name }}
-         </option>
-         </select>
-      </div>
-      <div class="form-group">
-         <label>Question <span class="required-asterisk">*</span></label>
-         <input
-         type="text"
-         [(ngModel)]="questionDialog.data.question_text"
-         name="dlgText"
-         required
-         />
-      </div>
-      <div class="form-group">
-         <label>Answer <span class="required-asterisk">*</span></label>
-         <input
-         type="text"
-         [(ngModel)]="questionDialog.data.answer"
-         name="dlgAnswer"
-         required
-         />
-         <small
+        <p
+          style="font-size: 0.90rem; margin-top: -0.5rem; color: #666;"
+        >
+          <span style="color: red;">*</span> Indicates a required field
+        </p>
+        <div class="form-group">
+          <label>
+            Category <span class="required-asterisk">*</span>
+          </label>
+          <select
+            [(ngModel)]="questionDialog.data.category_id"
+            name="dlgCategory"
+            required
+          >
+            <option *ngFor="let c of categories" [value]="c.id">
+              {{ c.name }}
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>
+            Question <span class="required-asterisk">*</span>
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="questionDialog.data.question_text"
+            name="dlgText"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label>
+            Answer <span class="required-asterisk">*</span>
+          </label>
+          <input
+            type="text"
+            [(ngModel)]="questionDialog.data.answer"
+            name="dlgAnswer"
+            required
+          />
+          <small
             *ngIf="questionDialog.data.type === 'multiple_choice'"
             class="form-hint"
-            >
-         This is the correct answer; any extras below will be distractors.
-         </small>
-      </div>
-      <div class="form-group">
-         <label>Type <span class="required-asterisk">*</span></label>
-         <select
-         [(ngModel)]="questionDialog.data.type"
-         name="dlgType"
-         required
-         (change)="onDialogTypeChange()"
-         >
-         <option value="free_response">Free Response</option>
-         <option value="multiple_choice">Multiple Choice</option>
-         </select>
-      </div>
-      <div
-         *ngIf="questionDialog.data.type==='multiple_choice'"
-         class="mc-options"
-         >
-         <label>Question Choices</label><br />
-         <small class="form-hint">
-         Enter at least one extra choice—these appear as incorrect distractors.
-         </small>
-         <div
+          >
+            This is the correct answer; any extras below will be
+            distractors.
+          </small>
+        </div>
+        <div class="form-group">
+          <label>
+            Type <span class="required-asterisk">*</span>
+          </label>
+          <select
+            [(ngModel)]="questionDialog.data.type"
+            name="dlgType"
+            required
+            (change)="onDialogTypeChange()"
+          >
+            <option value="free_response">Free Response</option>
+            <option value="multiple_choice">Multiple Choice</option>
+          </select>
+        </div>
+        <div
+          *ngIf="questionDialog.data.type === 'multiple_choice'"
+          class="mc-options"
+        >
+          <label>Question Choices</label>
+          <small class="form-hint">
+            Enter at least one extra choice—these appear as incorrect
+            distractors.
+          </small>
+          <div
             *ngFor="
-            let o of questionDialog.data.options;
-            let i = index;
-            trackBy: trackByOptionIndex
+              let o of questionDialog.data.options;
+              let i = index;
+              trackBy: trackByOptionIndex
             "
             class="option-row"
-            >
+          >
             <input
-            type="text"
-            [(ngModel)]="questionDialog.data.options![i]"
-            [name]="'dlgOpt' + i"
-            [ngModelOptions]="{ standalone: true }"
-            required
+              type="text"
+              [(ngModel)]="questionDialog.data.options![i]"
+              [name]="'dlgOpt' + i"
+              [ngModelOptions]="{ standalone: true }"
+              required
             />
             <button
-               class="toggle-btn small"
-               type="button"
-               (click)="removeDialogOption(i)"
-               >
-            Remove
+              class="toggle-btn small"
+              type="button"
+              (click)="removeDialogOption(i)"
+            >
+              Remove
             </button>
-         </div>
-         <button
+          </div>
+          <button
             class="toggle-btn small"
             type="button"
             (click)="addDialogOption()"
-            >
-         + Add Option
-         </button>
-         <div
+          >
+            + Add Option
+          </button>
+          <div
             *ngIf="
-            questionDialog.submitted && isDialogOptionsInvalid()
+              questionDialog.submitted && isDialogOptionsInvalid()
             "
             class="error-message"
-            >
+          >
             Please add at least one choice.
-         </div>
-      </div>
-      <div class="form-group">
-         <label>Difficulty <span class="required-asterisk">*</span></label>
-         <select
-         [(ngModel)]="questionDialog.data.difficulty"
-         name="dlgDiff"
-         required
-         >
-         <option value="easy">Easy</option>
-         <option value="medium">Medium</option>
-         <option value="hard">Hard</option>
-         </select>
-      </div>
-      <div class="form-group">
-         <label>Media URL</label>
-         <input
-         type="text"
-         [(ngModel)]="questionDialog.data.media_url"
-         name="dlgMedia"
-         />
-      </div>
-      <div class="modal-actions">
-         <button
+          </div>
+        </div>
+        <div class="form-group">
+          <label>
+            Difficulty <span class="required-asterisk">*</span>
+          </label>
+          <select
+            [(ngModel)]="questionDialog.data.difficulty"
+            name="dlgDiff"
+            required
+          >
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Media URL</label>
+          <input
+            type="text"
+            [(ngModel)]="questionDialog.data.media_url"
+            name="dlgMedia"
+          />
+        </div>
+        <div class="modal-actions">
+          <button
             class="toggle-btn"
             type="submit"
             [disabled]="qForm.invalid || isDialogOptionsInvalid()"
-            >
-         {{ questionDialog.isEdit ? 'Save' : 'Add' }}
-         </button>
-         <button
+          >
+            {{ questionDialog.isEdit ? 'Save' : 'Add' }}
+          </button>
+          <button
             class="toggle-btn"
             type="button"
             (click)="closeQuestionDialog()"
-            >
-         Cancel
-         </button>
-      </div>
+          >
+            Cancel
+          </button>
+        </div>
       </form>
-   </div>
-</div>
+    </div>
+  </div>
 </div>

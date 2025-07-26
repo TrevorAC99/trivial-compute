@@ -54,6 +54,7 @@ export class Editor implements OnInit {
       data.forEach((c) => (c.id != null ? (this.categoryOpenStates[c.id] = true) : null));
     });
   }
+  
   loadQuestions() {
     this.questionService.getAll().subscribe((data) => (this.questions = data));
   }
@@ -61,6 +62,7 @@ export class Editor implements OnInit {
   toggleSection(key: string) {
     this.categoryOpen[key] = !this.categoryOpen[key];
   }
+  
   toggleCategorySection(id: number) {
     this.categoryOpenStates[id] = !this.categoryOpenStates[id];
   }
@@ -68,9 +70,11 @@ export class Editor implements OnInit {
   getCategoryQuestions(catId: number) {
     return this.questions.filter((q) => q.category_id === catId);
   }
+  
   normalizeLabels(v: string | undefined) {
     return v ? v.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '';
   }
+  
   isColorAvailable(color: string) {
     return this.categories.some((c) => c.color?.toLowerCase() === color.toLowerCase());
   }
@@ -79,6 +83,7 @@ export class Editor implements OnInit {
     const cat = this.categories.find((c) => c.id === id);
     if (window.confirm(`Delete "${cat?.name}" and its questions?`)) this.deleteCategory(id);
   }
+  
   deleteCategory(id: number) {
     const reqs = this.getCategoryQuestions(id).map((q) => this.questionService.delete(q.id!));
     const batch: Observable<any> = reqs.length ? forkJoin(reqs) : of(null);
@@ -94,6 +99,7 @@ export class Editor implements OnInit {
     const q = this.questions.find((x) => x.id === id);
     if (window.confirm(`Delete question "${q?.question_text}"?`)) this.deleteQuestion(id);
   }
+  
   deleteQuestion(id: number) {
     this.questionService.delete(id).subscribe(() => this.loadQuestions());
   }
@@ -108,9 +114,11 @@ export class Editor implements OnInit {
     }
     this.categoryDialog.visible = true;
   }
+  
   closeCategoryDialog() {
     this.categoryDialog.visible = false;
   }
+  
   saveCategoryDialog() {
     const d = this.categoryDialog.data;
     if (!d.name || !d.color) return;
@@ -145,31 +153,39 @@ export class Editor implements OnInit {
     }
     this.questionDialog.visible = true;
   }
+  
   closeQuestionDialog() {
     this.questionDialog.visible = false;
   }
+  
   onDialogTypeChange() {
-    if (
-      this.questionDialog.data.type === 'multiple_choice' &&
-      !Array.isArray(this.questionDialog.data.options)
-    ) {
+    if (this.questionDialog.data.type === 'multiple_choice') {
+      if (!Array.isArray(this.questionDialog.data.options)) {
+        this.questionDialog.data.options = [];
+      }
+    } else {
       this.questionDialog.data.options = [];
     }
   }
+  
   addDialogOption() {
     this.questionDialog.data.options!.push('');
   }
+  
   removeDialogOption(i: number) {
     this.questionDialog.data.options!.splice(i, 1);
   }
+  
   trackByOptionIndex(index: number, _item: string): number {
     return index;
   }
+  
   isDialogOptionsInvalid(): boolean {
     if (this.questionDialog.data.type !== 'multiple_choice') return false;
     const opts = this.questionDialog.data.options || [];
     return opts.filter((o) => o.trim().length).length < 1;
   }
+  
   saveQuestionDialog() {
     this.questionDialog.submitted = true;
     const d = this.questionDialog.data;
@@ -185,7 +201,11 @@ export class Editor implements OnInit {
       difficulty: d.difficulty,
       media_url: d.media_url,
     };
-    if (d.type === 'multiple_choice') payload.options = d.options;
+    if (d.type === 'multiple_choice') {
+      payload.options = d.options;
+    } else {
+      payload.options = []
+    }
 
     const op: Observable<Question> = this.questionDialog.isEdit
       ? this.questionService.update(d.id!, payload)
