@@ -239,7 +239,7 @@
             <ng-container *ngIf="updateCategoryId !== category.id; else editCategoryBlock">
                <div class="category-title">
                   <span class="color-dot" [style.backgroundColor]="category.color"></span>
-                  <span class="category-name">{{ category.name }}</span>
+                  <span style="margin-left: 4px;" class="category-name">{{ category.name }}</span>
                </div>
                <div class="category-actions">
                   <button class="toggle-btn" *ngIf="category.id" (click)="updateCategoryId = category.id">Edit</button>
