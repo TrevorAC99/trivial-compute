@@ -1,225 +1,199 @@
-import { Component, OnInit } from "@angular/core";
-import { CommonModule } from "@angular/common";
-import { FormsModule } from "@angular/forms";
-
-import { Category } from "../../core/models/category.model";
-import { Question } from "../../core/models/question.model";
-
-import { CategoryService } from "../../core/services/category-service/category-service";
-import { QuestionService } from "../../core/services/question-service/question-service";
-
-import { Color } from "../game/common";
-
-import { forkJoin, of, Observable } from "rxjs";
+import { Component, OnInit } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { forkJoin, of, Observable } from 'rxjs';
+import { Category } from '../../core/models/category.model';
+import { Question } from '../../core/models/question.model';
+import { CategoryService } from '../../core/services/category-service/category-service';
+import { QuestionService } from '../../core/services/question-service/question-service';
+import { Color } from '../game/common';
 
 @Component({
-  selector: "app-editor",
+  selector: 'app-editor',
   standalone: true,
   imports: [CommonModule, FormsModule],
-  templateUrl: "./editor.html",
-  styleUrls: ["./editor.scss"],
+  templateUrl: './editor.html',
+  styleUrls: ['./editor.scss'],
 })
 export class Editor implements OnInit {
   categories: Category[] = [];
-  newCategory: Partial<Category> = {};
-  updateCategoryId: number | null = null;
-  newCategorySubmitted = false;
+  questions: Question[] = [];
 
-  categoryColors = [
-    { label: "Red", value: Color.Red },
-    { label: "Blue", value: Color.Blue },
-    { label: "Green", value: Color.Green },
-    { label: "Yellow", value: Color.Yellow },
-  ];
-
-  categoryOpen: Record<string, boolean> = {
-    createCategory: true,
-    createCategoryQuestion: true,
-    viewCategories: true,
-  };
-
+  categoryOpen: Record<string, boolean> = { viewCategories: true };
   categoryOpenStates: { [id: number]: boolean } = {};
 
-  questions: Question[] = [];
-  newQuestion: Partial<Question & { options: string[] }> = { options: [] };
-  updateQuestionId: number | null = null;
-  newQuestionSubmitted = false;
+  categoryDialog = { visible: false, isEdit: false, data: {} as Partial<Category> };
+  questionDialog = {
+    visible: false,
+    isEdit: false,
+    submitted: false,
+    data: {} as Partial<Question>,
+  };
+
+  categoryColors = [
+    { label: 'Red', value: Color.Red },
+    { label: 'Blue', value: Color.Blue },
+    { label: 'Green', value: Color.Green },
+    { label: 'Yellow', value: Color.Yellow },
+  ];
 
   constructor(
     private categoryService: CategoryService,
-    private questionService: QuestionService,
+    private questionService: QuestionService
   ) {}
 
-  ngOnInit(): void {
+  ngOnInit() {
     this.loadCategories();
     this.loadQuestions();
   }
 
-  loadCategories(): void {
+  loadCategories() {
     this.categoryService.getAll().subscribe((data) => {
       this.categories = data;
       this.categoryOpenStates = {};
-      this.categories.forEach((cat) => {
-        if (cat.id != null) {
-          this.categoryOpenStates[cat.id] = true;
-        }
+      data.forEach((c) => (c.id != null ? (this.categoryOpenStates[c.id] = true) : null));
+    });
+  }
+  loadQuestions() {
+    this.questionService.getAll().subscribe((data) => (this.questions = data));
+  }
+
+  toggleSection(key: string) {
+    this.categoryOpen[key] = !this.categoryOpen[key];
+  }
+  toggleCategorySection(id: number) {
+    this.categoryOpenStates[id] = !this.categoryOpenStates[id];
+  }
+
+  getCategoryQuestions(catId: number) {
+    return this.questions.filter((q) => q.category_id === catId);
+  }
+  normalizeLabels(v: string | undefined) {
+    return v ? v.replace('_', ' ').replace(/\b\w/g, (c) => c.toUpperCase()) : '';
+  }
+  isColorAvailable(color: string) {
+    return this.categories.some((c) => c.color?.toLowerCase() === color.toLowerCase());
+  }
+
+  confirmDeleteCategory(id: number) {
+    const cat = this.categories.find((c) => c.id === id);
+    if (window.confirm(`Delete "${cat?.name}" and its questions?`)) this.deleteCategory(id);
+  }
+  deleteCategory(id: number) {
+    const reqs = this.getCategoryQuestions(id).map((q) => this.questionService.delete(q.id!));
+    const batch: Observable<any> = reqs.length ? forkJoin(reqs) : of(null);
+    batch.subscribe(() => {
+      this.categoryService.delete(id).subscribe(() => {
+        this.loadCategories();
+        this.loadQuestions();
       });
     });
   }
 
-  addCategory(): void {
-    this.newCategorySubmitted = true;
-    if (!this.newCategory.name || !this.newCategory.color) return;
-
-    this.categoryService
-      .create({
-        name: this.newCategory.name,
-        color: this.newCategory.color,
-      })
-      .subscribe((added) => {
-        this.categories.push(added);
-        this.newCategory = {};
-        this.newCategorySubmitted = false;
-        this.loadCategories();
-      });
+  confirmDeleteQuestion(id: number) {
+    const q = this.questions.find((x) => x.id === id);
+    if (window.confirm(`Delete question "${q?.question_text}"?`)) this.deleteQuestion(id);
+  }
+  deleteQuestion(id: number) {
+    this.questionService.delete(id).subscribe(() => this.loadQuestions());
   }
 
-  confirmDeleteCategory(categoryId: number): void {
-    const category = this.categories.find((cat) => cat.id === categoryId);
-    const confirmed = window.confirm(
-      `Are you sure you want to delete the category "${category?.name}"? This will also delete all its questions.`,
-    );
-    if (confirmed) this.deleteCategory(categoryId);
-  }
-
-  deleteCategory(categoryId: number): void {
-    const questionsToDelete = this.getCategoryQuestions(categoryId);
-    const deleteRequests = questionsToDelete.map((q) =>
-      this.questionService.delete(q.id!),
-    );
-    const deleteBatch: Observable<any> =
-      deleteRequests.length > 0 ? forkJoin(deleteRequests) : of(null);
-
-    deleteBatch.subscribe({
-      next: () => {
-        this.categoryService.delete(categoryId).subscribe({
-          next: () => {
-            this.loadCategories();
-            this.loadQuestions();
-          },
-        });
-      },
-    });
-  }
-
-  updateCategory(category: Category): void {
-    this.categoryService.update(category.id!, category).subscribe({
-      next: () => {
-        this.updateCategoryId = null;
-        this.loadCategories();
-      },
-    });
-  }
-
-  toggleCategorySection(categoryId: number): void {
-    this.categoryOpenStates[categoryId] = !this.categoryOpenStates[categoryId];
-  }
-
-  loadQuestions(): void {
-    this.questionService.getAll().subscribe((data) => {
-      this.questions = data;
-    });
-  }
-
-  addOption(): void {
-    if (!this.newQuestion.options) {
-      this.newQuestion.options = [];
+  openCategoryDialog(edit?: Category) {
+    if (edit) {
+      this.categoryDialog.isEdit = true;
+      this.categoryDialog.data = { ...edit };
+    } else {
+      this.categoryDialog.isEdit = false;
+      this.categoryDialog.data = { name: '', color: '' };
     }
-    this.newQuestion.options.push("");
+    this.categoryDialog.visible = true;
+  }
+  closeCategoryDialog() {
+    this.categoryDialog.visible = false;
+  }
+  saveCategoryDialog() {
+    const d = this.categoryDialog.data;
+    if (!d.name || !d.color) return;
+    const op: Observable<Category> = this.categoryDialog.isEdit
+      ? this.categoryService.update(d.id!, d as Category)
+      : this.categoryService.create({ name: d.name, color: d.color } as Category);
+    op.subscribe(() => {
+      this.loadCategories();
+      this.closeCategoryDialog();
+    });
   }
 
-  removeOption(idx: number): void {
-    this.newQuestion.options?.splice(idx, 1);
+  openQuestionDialog(edit?: Question) {
+    this.questionDialog.submitted = false;
+    if (edit) {
+      this.questionDialog.isEdit = true;
+      this.questionDialog.data = {
+        ...(edit as any),
+        options: Array.isArray((edit as any).options) ? [...(edit as any).options] : [],
+      };
+    } else {
+      this.questionDialog.isEdit = false;
+      this.questionDialog.data = {
+        category_id: undefined,
+        question_text: '',
+        answer: '',
+        type: 'free_response',
+        difficulty: 'easy',
+        media_url: '',
+        options: [],
+      };
+    }
+    this.questionDialog.visible = true;
   }
-
+  closeQuestionDialog() {
+    this.questionDialog.visible = false;
+  }
+  onDialogTypeChange() {
+    if (
+      this.questionDialog.data.type === 'multiple_choice' &&
+      !Array.isArray(this.questionDialog.data.options)
+    ) {
+      this.questionDialog.data.options = [];
+    }
+  }
+  addDialogOption() {
+    this.questionDialog.data.options!.push('');
+  }
+  removeDialogOption(i: number) {
+    this.questionDialog.data.options!.splice(i, 1);
+  }
   trackByOptionIndex(index: number, _item: string): number {
     return index;
   }
-  addQuestion(): void {
-    this.newQuestionSubmitted = true;
-
-    const { category_id, question_text, answer, type, difficulty, options } =
-      this.newQuestion;
-    if (!category_id || !question_text || !answer || !type || !difficulty)
+  isDialogOptionsInvalid(): boolean {
+    if (this.questionDialog.data.type !== 'multiple_choice') return false;
+    const opts = this.questionDialog.data.options || [];
+    return opts.filter((o) => o.trim().length).length < 1;
+  }
+  saveQuestionDialog() {
+    this.questionDialog.submitted = true;
+    const d = this.questionDialog.data;
+    if (!d.category_id || !d.question_text || !d.answer || !d.type || !d.difficulty)
       return;
-
-    //if (type === "multiple_choice") {
-    //  const validOpts = (options || []).filter((o) => o.trim().length);
-    //  if (validOpts.length < 1) {
-    //    return;
-    //  }
-    //}
+    if (this.isDialogOptionsInvalid()) return;
 
     const payload: any = {
-      category_id: Number(category_id),
-      question_text,
-      answer,
-      type,
-      difficulty,
-      media_url: this.newQuestion.media_url,
+      category_id: Number(d.category_id),
+      question_text: d.question_text,
+      answer: d.answer,
+      type: d.type,
+      difficulty: d.difficulty,
+      media_url: d.media_url,
     };
+    if (d.type === 'multiple_choice') payload.options = d.options;
 
-    //if (type === "multiple_choice") {
-    //  payload.options = options;
-    //}
+    const op: Observable<Question> = this.questionDialog.isEdit
+      ? this.questionService.update(d.id!, payload)
+      : this.questionService.create(payload);
 
-    this.questionService.create(payload).subscribe((added) => {
-      this.questions.push(added);
-      this.newQuestion = { options: [] };
-      this.newQuestionSubmitted = false;
+    op.subscribe(() => {
       this.loadQuestions();
+      this.closeQuestionDialog();
     });
-  }
-
-  confirmDeleteQuestion(questionId: number): void {
-    const question = this.questions.find((q) => q.id === questionId);
-    const confirmed = window.confirm(
-      `Are you sure you want to delete this question?\n\n"${question?.question_text}"`,
-    );
-    if (confirmed) this.deleteQuestion(questionId);
-  }
-
-  deleteQuestion(questionId: number): void {
-    this.questionService.delete(questionId).subscribe({
-      next: () => this.loadQuestions(),
-    });
-  }
-
-  updateQuestion(question: Question): void {
-    this.questionService.update(question.id!, question).subscribe({
-      next: () => {
-        this.updateQuestionId = null;
-        this.loadQuestions();
-      },
-    });
-  }
-
-  getCategoryQuestions(categoryId: number): Question[] {
-    return this.questions.filter((q) => q.category_id === categoryId);
-  }
-
-  toggleSection(section: string): void {
-    this.categoryOpen[section] = !this.categoryOpen[section];
-  }
-
-  isColorAvailable(color: string): boolean {
-    return this.categories.some(
-      (category) => category.color?.toLowerCase() === color.toLowerCase(),
-    );
-  }
-
-  normalizeLabels(value: string | undefined): string {
-    if (!value) return "";
-    return value.replace("_", " ").replace(/\b\w/g, (c) => c.toUpperCase());
   }
 }

@@ -8,6 +8,7 @@ export interface Question {
   question_text: string;
   answer: string;
   type: QuestionType;
+  options?: string[];
   difficulty?: DifficultyLevel;
   media_url?: string;
   is_active?: boolean;

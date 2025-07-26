@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS questions (
     media_url TEXT,  -- optional direct media link
     answer TEXT NOT NULL,
     type VARCHAR(20) CHECK (type IN ('multiple_choice', 'free_response')) NOT NULL,
+    options TEXT[] NULL,
     difficulty VARCHAR(20) CHECK (difficulty IN ('easy', 'medium', 'hard')) NOT NULL,
     is_active BOOLEAN DEFAULT TRUE
 );

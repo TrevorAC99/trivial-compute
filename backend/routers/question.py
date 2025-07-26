@@ -35,6 +35,7 @@ async def create_question(
         question_text=payload.question_text,
         answer=payload.answer,
         type=payload.type,
+        options=payload.options,
         difficulty=payload.difficulty,
         media_url=payload.media_url
     )
@@ -89,6 +90,7 @@ async def update_question(
     new_text = payload.question_text or existing["question_text"]
     new_answer = payload.answer or existing["answer"]
     new_type = payload.type or existing["type"]
+    new_options = payload.options if payload.options is not None else existing.get("options")
     new_difficulty = payload.difficulty if payload.difficulty is not None else existing.get("difficulty")
     new_media_url = payload.media_url if payload.media_url is not None else existing.get("media_url")
     new_is_active = payload.is_active if payload.is_active is not None else existing.get("is_active")
@@ -98,6 +100,7 @@ async def update_question(
         new_text,
         new_answer,
         new_type,
+        new_options,
         new_difficulty,
         new_media_url,
         new_is_active

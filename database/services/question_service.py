@@ -46,6 +46,7 @@ class QuestionService:
         answer: str,
         type: str,
         difficulty: str,
+        options: Optional[List[str]] = None,
         media_url: Optional[str] = None,
         is_active: bool = True
     ) -> int:
@@ -57,6 +58,7 @@ class QuestionService:
             question_text (str): The actual question text.
             answer (str): The answer to the question.
             type (str): Question type, e.g., 'multiple_choice', 'free_response'.
+            options (Optional[List[str]]): List of string options for questions of type `multiple_choice`
             difficulty (str): Difficulty level, e.g., 'easy', 'hard', 'medium'.
             media_url (Optional[str]): Optional media file URL (image, audio, video).
             is_active (bool): Whether the question is active.
@@ -66,9 +68,9 @@ class QuestionService:
         """
         query = """
             INSERT INTO questions (
-                category_id, question_text, answer, type, difficulty, media_url, is_active
+                category_id, question_text, answer, type, difficulty, options, media_url, is_active
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
             RETURNING id;
         """
         return await self.db.insert_and_return_id(
@@ -78,6 +80,7 @@ class QuestionService:
             answer,
             type,
             difficulty,
+            options,
             media_url,
             is_active
         )
@@ -131,6 +134,7 @@ class QuestionService:
         question_text: str,
         answer: str,
         type: str,
+        options: Optional[List[str]] = None,
         difficulty: Optional[str] = None,
         media_url: Optional[str] = None,
         is_active: bool = True
@@ -143,6 +147,7 @@ class QuestionService:
             question_text (str): New question text.
             answer (str): New answer.
             type (str): New question type.
+            options (Optional[List[str]]): List of string options for questions of type `multiple_choice`
             difficulty (Optional[str]): New difficulty level.
             media_url (Optional[str]): New media file URL.
             is_active (bool): Whether the question is active.
@@ -155,16 +160,18 @@ class QuestionService:
             SET question_text = $1,
                 answer        = $2,
                 type          = $3,
-                difficulty    = $4,
-                media_url     = $5,
-                is_active     = $6
-            WHERE id = $7;
+                options       = $4,
+                difficulty    = $5,
+                media_url     = $6,
+                is_active     = $7
+            WHERE id = $8;
         """
         return await self.db.execute(
             query,
             question_text,
             answer,
             type,
+            options,
             difficulty,
             media_url,
             is_active,
