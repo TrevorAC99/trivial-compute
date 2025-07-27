@@ -13,7 +13,7 @@ Note:
 - Player IDs are UUID strings (not integers), consistent with Redis-based session storage.
 """
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List
 
 

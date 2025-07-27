@@ -1,5 +1,3 @@
-# game.py
-
 """
 FastAPI router module for managing game sessions and player moves using Redis for state storage.
 
@@ -10,23 +8,28 @@ Endpoints:
 - POST /{game_id}/move         : Move a player, fetch question, and broadcast updates
 - PUT  /{game_id}/finish       : Mark game as finished and broadcast victory
 - GET  /{game_id}/current-turn : Retrieve current turn info from Redis
+- POST  /{game_id}/answer      : Process the result of a player's orally given answer
+- DELETE /{game_id}            : Delete a game session and its associated state
+- DELETE /{game_id}/players    : Delete all players and their data (including chips) for the given game
+- POST  /{game_id}/roll        : Roll a die for the current player and determine valid move destinations.
 """
 
-from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect, Query
-from typing import Tuple, Dict, Any, List
-from database.services import game_service
+import random
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect, Body, Query
+from typing import Tuple, Dict, Any
 from database.services.board_service import determine_category
 from database.services.game_service import GameNotFound
+from ..dependencies.question import QuestionServiceType
+from ..models.game import MoveResponse, GameCreate, GameResponse, TurnResponse
 from ..dependencies.game import GameServiceType
 from ..dependencies.player import PlayerServiceType
 from ..dependencies.session import SessionServiceType
-from ..dependencies.question import QuestionServiceType
-from ..models.game import MoveResponse, GameCreate, GameResponse, TurnResponse
-from ..models.player import PlayerResponse
 from ..utils.board import is_headquarters_square
 from ..utils.movement import get_valid_destinations
-from ..utils.session import find_session_player
 from ..utils.websocket import manager
+from ..utils.session import find_session_player
+from ..models.player import PlayerResponse
+from ..models.game import TurnResponse, RollResponse
 
 router = APIRouter()
 
@@ -133,8 +136,6 @@ async def move_player(
             })
             victory = True
 
-    # Advance turn and clean up session
-    session["current_turn"] += 0 if victory else 1
     session.pop("last_roll", None)  # Prevent move reuse
     await session_svc.update_session(str(game_id), session)
 
@@ -145,6 +146,60 @@ async def move_player(
         valid_moves=valid,
         victory=victory
     )
+
+
+@router.post("/{game_id}/roll")
+async def roll_dice(
+    game_id: int,
+    player_id: int,
+    session_service: SessionServiceType
+) -> RollResponse:
+    """
+    Roll a die for the current player and determine valid move destinations.
+    This endpoint:
+    - Simulates a die roll (1–6) at the start of a player's turn.
+    - Stores the roll result in the session.
+    - Calculates valid moves from the player's current position.
+    - Broadcasts the result via WebSocket.
+    """
+    session = await session_service.get_session(str(game_id))
+    if not session or session.get("is_finished"):
+        raise HTTPException(404, detail="Session not found or game is finished")
+
+    players = session.get("players", [])
+    if not players:
+        raise HTTPException(400, detail="No players in game")
+
+    current_index = session.get("current_turn", 0) % len(players)
+    current_player = players[current_index]
+
+    if current_player["id"] != player_id:
+        raise HTTPException(403, detail="Not your turn")
+
+    # Roll the die
+    roll_value = random.randint(1, 6)
+
+    # Compute valid moves
+    x, y = current_player["position_x"], current_player["position_y"]
+    valid_moves = get_valid_destinations(x, y, roll_value)
+
+    # Store roll in session
+    session["last_roll"] = {
+        "player_id": player_id,
+        "value": roll_value
+    }
+    await session_service.update_session(str(game_id), session)
+
+    # Notify all players
+    await manager.broadcast(str(game_id), {
+        "event": "dice_rolled",
+        "player_id": player_id,
+        "value": roll_value,
+        "valid_moves": valid_moves,
+    })
+
+    return RollResponse(value=roll_value, valid_moves=valid_moves)
+
 
 @router.put("/{game_id}/finish")
 async def finish_game(game_id: int, session_svc: SessionServiceType)->Dict[str, Any]:
@@ -172,131 +227,104 @@ async def current_turn(game_id: int, session_svc: SessionServiceType)->Dict[str,
     idx = session["current_turn"] % len(players)
     return {"player": players[idx], "turn_index": idx}
 
+
 @router.post("/{game_id}/answer")
 async def submit_answer_result(
-    game_id: int,
-    player_id: int,
-    correct: bool,
-    category_id: int,
-    game_service: GameServiceType,
-    player_service: PlayerServiceType,
-    session_service: SessionServiceType,
+  game_id: int,
+  player_id: int,
+  correct: bool,
+  category_id: int,
+  game_service: GameServiceType,
+  session_service: SessionServiceType,
 ) -> TurnResponse:
-    """
-    Process the result of a player's orally given answer,
-    as decided by opponents (correct or incorrect).
+  """
+  Process the result of a player's orally given answer,
+  as decided by opponents (correct or incorrect).
 
-    - Validate player's turn
-    - Award chip if correct
-    - Check for victory condition
-    - Advance turn if incorrect
-    - Broadcast events to all clients
-    """
-    session = await session_service.get_session(str(game_id))
-    if not session:
-        raise HTTPException(404, detail="Session not found")
+  - Validate player's turn
+  - Award chip if correct and keep turn
+  - Check for victory condition
+  - Advance turn only if incorrect
+  - Broadcast events to all clients
+  - Handle turn state synchronization between game and session
+  """
+  session = await session_service.get_session(str(game_id))
+  if not session:
+    raise HTTPException(404, detail="Session not found")
 
-    # Validate it's the player's turn
-    current_index = session.get("current_turn", 0)
-    players = session.get("players", [])
-    if not players or current_index >= len(players):
-        raise HTTPException(400, detail="Invalid turn data")
+  # Validate it's the player's turn and normalize current_turn
+  players = session.get("players", [])
+  if not players:
+    raise HTTPException(400, detail="No players in game")
 
-    current_player = players[current_index]
-    if current_player["id"] != player_id:
-        raise HTTPException(403, detail="Not this player's turn")
+  current_index = session.get("current_turn", 0) % len(players)  # Normalize the turn index
+  session["current_turn"] = current_index  # Update the normalized value
 
-    # Find player in session players list
-    session_player = find_session_player(session, player_id)
-    if not session_player:
-        raise HTTPException(404, detail="Player not found in session")
+  current_player = players[current_index]
+  if current_player["id"] != player_id:
+    raise HTTPException(403, detail="Not this player's turn")
 
-    broadcast_data = {
-        "event": "answer_result",
-        "player_id": player_id,
-        "category_id": category_id,
-        "correct": correct,
-        "earned_chip": False,
-    }
+  # Find player in session players list
+  session_player = find_session_player(session, player_id)
+  if not session_player:
+    raise HTTPException(404, detail="Player not found in session")
 
-    if correct:
-        # Award chip if not already earned
-        chips = session_player.setdefault("chips", [])
-        if category_id not in chips:
-            chips.append(category_id)
-            broadcast_data["earned_chip"] = True
+  broadcast_data = {
+    "event": "answer_result",
+    "player_id": player_id,
+    "category_id": category_id,
+    "correct": correct,
+    "earned_chip": False,
+  }
 
-        # Check if player has all required chips
-        required_chip_ids = session.get("category_ids", [])
-        has_all_chips = sorted(chips) == sorted(required_chip_ids)
+  if correct:
+    # Award chip if not already earned
+    chips = session_player.setdefault("chips", [])
+    if category_id not in chips:
+      chips.append(category_id)
+      broadcast_data["earned_chip"] = True
 
-        if has_all_chips and is_headquarters_square((0, 0)):  # Adjust if you have player's position
-            session["is_finished"] = True
-            await session_service.update_session(str(game_id), session)
-            await game_service.finish_game(game_id)
+    # Check victory condition
+    required_chip_ids = session.get("category_ids", [])
+    has_all_chips = sorted(chips) == sorted(required_chip_ids)
 
-            broadcast_data["event"] = "victory"
-            await manager.broadcast(str(game_id), broadcast_data)
+    if has_all_chips and is_headquarters_square((session_player["position_x"], session_player["position_y"])):
+      session["is_finished"] = True
+      await session_service.update_session(str(game_id), session)
+      await game_service.finish_game(game_id)
 
-            return TurnResponse(
-                player=PlayerResponse(**current_player),
-                turn_index=-1  # Game finished
-            )
+      broadcast_data["event"] = "victory"
+      await manager.broadcast(str(game_id), broadcast_data)
 
-        # Correct answer but no victory yet
-        await session_service.update_session(str(game_id), session)
-        await manager.broadcast(str(game_id), broadcast_data)
+      return TurnResponse(
+        player=PlayerResponse(**current_player),
+        turn_index=-1  # Game finished
+      )
 
-        return TurnResponse(
-            player=PlayerResponse(**current_player),
-            turn_index=current_index,
-        )
+    # Correct answer: keep the same turn
+    await session_service.update_session(str(game_id), session)
+    await manager.broadcast(str(game_id), broadcast_data)
 
-    else:
-        # Incorrect answer: advance turn
-        session["current_turn"] = (current_index + 1) % len(players)
-        await session_service.update_session(str(game_id), session)
-        await game_service.update_turn(game_id)
+    return TurnResponse(
+      player=PlayerResponse(**current_player),
+      turn_index=current_index
+    )
 
-        next_player = players[session["current_turn"]]
+  else:
+    # Incorrect answer: advance turn
+    next_index = (current_index + 1) % len(players)
+    session["current_turn"] = next_index
+    await session_service.update_session(str(game_id), session)
 
-        broadcast_data["event"] = "turn_advanced"
-        broadcast_data["next_player_id"] = next_player["id"]
+    next_player = players[next_index]
+    broadcast_data["event"] = "turn_advanced"
+    broadcast_data["next_player_id"] = next_player["id"]
+    await manager.broadcast(str(game_id), broadcast_data)
 
-        await manager.broadcast(str(game_id), broadcast_data)
-
-        return TurnResponse(
-            player=PlayerResponse(**next_player),
-            turn_index=session["current_turn"],
-        )
-
-
-@router.get("/{game_id}/valid_moves")
-async def get_valid_moves(
-    game_id: int,
-    player_id: int,
-    session_svc: SessionServiceType,
-) -> Dict[str, List[Tuple[int, int]]]:
-    """
-    Return valid destination squares for a given player's current position,
-    assuming they just rolled a die.
-    """
-    session = await session_svc.get_session(str(game_id))
-    if not session or session.get("is_finished"):
-        raise HTTPException(400, detail="Game not active")
-
-    player = next((p for p in session["players"] if p["id"] == player_id), None)
-    if not player:
-        raise HTTPException(404, detail="Player not found in game")
-
-    x, y = player["position_x"], player["position_y"]
-
-    # Simulate possible die rolls (usually 1–6)
-    moves = {}
-    for roll in range(1, 7):
-        moves[str(roll)] = get_valid_destinations(x, y, roll)
-
-    return moves
+    return TurnResponse(
+      player=PlayerResponse(**next_player),
+      turn_index=next_index
+    )
 
 @router.delete("/{game_id}")
 async def delete_game(
@@ -310,7 +338,6 @@ async def delete_game(
         await game_service.delete_game(game_id)
     except GameNotFound:
         raise HTTPException(status_code=404, detail="Game not found")
-
 
 @router.delete("/{game_id}/players")
 async def delete_players_in_game(
