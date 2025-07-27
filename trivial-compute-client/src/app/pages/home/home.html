@@ -1,0 +1,26 @@
+<div class="home-container">
+  <div class="hero-wrapper">
+    <div class="hero-section">
+      <h1>Trivial Compute</h1>
+      <p class="subtitle">A fun way to learn while playing!</p>
+    </div>
+  </div>
+
+  <div class="actions-grid">
+    <div class="action-card new-game">
+      <h2>Start New Game</h2>
+      <p>Create a new game and invite players</p>
+      <button (click)="navigateToNewGame()" class="action-button primary">
+        New Game
+      </button>
+    </div>
+
+    <div class="action-card new-game">
+      <h2>Manage Questions and Categories</h2>
+      <p>Add more questions or edit categories</p>
+      <button (click)="navigateToEditor()" class="action-button primary">
+        Question Editor
+      </button>
+    </div>
+  </div>
+</div>

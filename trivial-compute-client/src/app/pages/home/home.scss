@@ -1,0 +1,239 @@
+// Variables
+$primary-color: #2a74d9;
+$secondary-color: #666;
+$error-color: #dc3545;
+$success-color: #28a745;
+$background-color: #f8fafc;
+$card-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+
+body {
+  background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+  min-height: 100vh;
+  margin: 0;
+  font-family: 'Helvetica Neue', sans-serif;
+  color: white;
+}
+
+.home-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.hero-section {
+  text-align: center;
+  margin-bottom: 6rem;
+  margin-top: 10rem;
+
+  h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #222;
+    margin-bottom: 0.75rem;
+  }
+
+  .subtitle {
+    font-size: 1.2rem;
+    color: $secondary-color;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+}
+
+.actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+  margin-bottom: 3rem;
+}
+
+.action-card {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: $card-shadow;
+  text-align: center;
+  transition: transform 0.2s;
+
+  &:hover {
+    transform: translateY(-4px);
+  }
+
+  h2 {
+    font-size: 1.5rem;
+    color: $primary-color;
+    margin-bottom: 1rem;
+  }
+
+  p {
+    color: $secondary-color;
+    margin-bottom: 1.5rem;
+  }
+}
+
+.action-button {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+
+  &.primary {
+    background: $primary-color;
+    color: white;
+    &:hover { background: darken($primary-color, 10%); }
+  }
+
+  &.secondary {
+    background: lighten($primary-color, 45%);
+    color: $primary-color;
+    &:hover { background: lighten($primary-color, 40%); }
+  }
+
+  &.tertiary {
+    background: lighten($secondary-color, 45%);
+    color: $secondary-color;
+    &:hover { background: lighten($secondary-color, 40%); }
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+}
+
+.rejoin-form {
+  margin-top: 1.5rem;
+
+  .form-group {
+    margin-bottom: 1rem;
+  }
+
+  .game-code-input {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+
+    &:focus {
+      outline: none;
+      border-color: $primary-color;
+      box-shadow: 0 0 0 2px rgba($primary-color, 0.1);
+    }
+  }
+
+  .error-message {
+    color: $error-color;
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+  }
+}
+
+.active-games {
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: $card-shadow;
+
+  h2 {
+    color: $primary-color;
+    margin-bottom: 1.5rem;
+  }
+
+  .games-list {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .game-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem;
+    background: $background-color;
+    border-radius: 8px;
+    transition: transform 0.2s;
+
+    &:hover {
+      transform: translateX(4px);
+    }
+
+    .game-id {
+      font-weight: 600;
+      color: $primary-color;
+    }
+
+    .game-players {
+      color: $secondary-color;
+    }
+
+    .game-status {
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.875rem;
+
+      &.active {
+        background: rgba($success-color, 0.1);
+        color: $success-color;
+      }
+
+      &.finished {
+        background: rgba($secondary-color, 0.1);
+        color: $secondary-color;
+      }
+    }
+
+    .game-timestamps {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.875rem;
+      color: $secondary-color;
+    }
+
+    .join-button {
+      padding: 0.5rem 1rem;
+      border: none;
+      border-radius: 4px;
+      background: $primary-color;
+      color: white;
+      cursor: pointer;
+      transition: background-color 0.2s;
+
+      &:hover:not(:disabled) {
+        background: darken($primary-color, 10%);
+      }
+
+      &:disabled {
+        background: lighten($secondary-color, 20%);
+        cursor: not-allowed;
+      }
+    }
+  }
+}
+
+// Responsive adjustments
+@media (max-width: 768px) {
+  .home-container {
+    padding: 1rem;
+  }
+
+  .actions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .game-item {
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: center;
+
+    .game-timestamps {
+      align-items: center;
+    }
+  }
+}
