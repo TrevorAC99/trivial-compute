@@ -1,24 +1,23 @@
-// game.ts
 import { Component, OnInit, OnDestroy, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PlayScreen } from './play-screen/play-screen';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgClass } from '@angular/common';
 import { PlayerService } from '../../core/services/player-service/player-service';
 import { GameService } from '../../core/services/game-service/game-service';
 import { BoardService } from '../../core/services/board-service/board-service';
-import { GameRealTimeDataService} from '../../core/services/game-real-time-data-service/game-real-time-data-service';
+import { CategoryService } from '../../core/services/category-service/category-service';
+import { GameRealTimeDataService } from '../../core/services/game-real-time-data-service/game-real-time-data-service';
 import { PlayerCreate, PlayerResponse, RankedPlayer } from '../../core/models/player.model';
 import { GameCreate, GameResponse, GameUpdate, GameStats, RollResponse, TurnResponse, MoveResponse } from '../../core/models/game.model';
 import { Question } from '../../core/models/question.model';
+import { Category } from '../../core/models/category.model';
 import { takeUntil, takeWhile } from 'rxjs/operators';
 import { interval, Subject } from 'rxjs';
 import { GridCoordinate } from './common';
 
-
-
 @Component({
   selector: 'app-game',
-  imports: [PlayScreen, ReactiveFormsModule],
+  imports: [PlayScreen, ReactiveFormsModule, NgClass],
   providers: [DatePipe],
   standalone: true,
   templateUrl: './game.html',
@@ -30,6 +29,8 @@ export class Game implements OnInit, OnDestroy {
   private startTime?: Date;
   private timerInterval?: any;
   private readonly maxGameUpdates = 50;
+  private readonly updateInterval = 2000; // 2 seconds
+  private categories = signal<Category[]>([]);
 
   gameCategories = [1, 2, 3, 4];
 
@@ -65,12 +66,14 @@ export class Game implements OnInit, OnDestroy {
   constructor(
     private playerService: PlayerService,
     private gameService: GameService,
+    private categoryService: CategoryService,
     private realTimeService: GameRealTimeDataService,
     private boardService: BoardService,
     private datePipe: DatePipe,
   ) {}
 
   ngOnInit() {
+    this.loadCategories();
     this.initializeGame();
   }
 
@@ -78,6 +81,21 @@ export class Game implements OnInit, OnDestroy {
     this.cleanup();
   }
 
+  private loadCategories() {
+    this.categoryService.getAll()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (categories) => this.categories.set(categories),
+        error: (error) => console.error('Failed to load categories:', error)
+      });
+  }
+
+  getCategoryName(categoryId: number): string {
+    const category = this.categories().find(c => c.id === categoryId);
+    return category?.name || `Category ${categoryId}`;
+  }
+
+  // Public Methods
   getPlayerName(playerId: number): string {
     const player = this.players().find(p => p.id === playerId);
     return player?.name || 'Unknown';
@@ -87,66 +105,50 @@ export class Game implements OnInit, OnDestroy {
     return player.chips?.includes(category) || false;
   }
 
-  private cleanup() {
-    if (this.gameId) {
-      this.gameService.deleteGame(this.gameId).subscribe();
-      this.gameService.deletePlayersInGame(this.gameId).subscribe();
-    }
-    if (this.timerInterval) {
-      clearInterval(this.timerInterval);
-    }
-    this.realTimeService.disconnect();
-    this.destroy$.next();
-    this.destroy$.complete();
+  isPlayerTurn(playerId: number): boolean {
+    return this.currentTurn()?.player?.id === playerId;
   }
 
-  private initializeGame() {
-    const defaultCategories: number[] = [1, 2, 3, 4];
-    const gameCreate: GameCreate = { category_ids: defaultCategories };
-
-    this.gameService.createGame(gameCreate)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (game) => {
-          this.gameId = game.id;
-          this.gameState.set(game);
-          this.initializeRealTimeUpdates();
-          this.playing = false;
-          this.formGroup.reset();
-          this.joinCounter = 0;
-          this.loadPlayers();
-          this.resetGameState();
-        },
-        error: (error) => console.error('Failed to create game:', error)
-      });
+  canMakeMove(playerId: number): boolean {
+    return this.isPlayerTurn(playerId) && this.lastRoll !== undefined;
   }
 
-  private resetGameState() {
-    this.currentTurn.set(undefined);
-    this.currentQuestion.set(null);
-    this.validMoves.set({});
-    this.currentValidMoves.set([]);
-    this.lastRoll = undefined;
-    this.gameUpdates.set([]);
-    this.gameStats.set({
-      totalMoves: 0,
-      questionsAnswered: 0,
-      correctAnswers: 0,
-      currentRound: 1,
-      timeElapsed: '00:00'
+  getValidMovesForRoll(): [number, number][] {
+    if (!this.lastRoll) return [];
+    return this.validMoves()[this.lastRoll.toString()] || [];
+  }
+
+  getPlayerStats(playerId: number) {
+    const player = this.players().find(p => p.id === playerId);
+    return {
+      chips: player?.chips || [],
+      position: player ? [player.position_x, player.position_y] : [0, 0],
+      rank: player?.rank || 0
+    };
+  }
+
+  formatTimestamp(date: Date): string {
+    return date.toLocaleTimeString('en-US', {
+      hour12: false,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
     });
   }
 
-  private initializeRealTimeUpdates() {
-    if (!this.gameId) return;
+  getPlayerChipsDisplay(chips: number[]): string {
+    return chips ? chips.map(c => this.getCategoryName(c)).join(', ') : '';
+  }
 
-    this.realTimeService.connect(this.gameId);
-    this.realTimeService.messages$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (event) => this.handleGameEvent(event),
-        error: (error) => console.error('WebSocket error:', error)
-      });
+    // Game Actions
+  startGame() {
+    if (!this.gameId || this.players().length < 2) return;
+
+    this.playing = true;
+    this.getCurrentTurn();
+    this.startTimer();
+    this.startBoardStatePolling();
+    this.updateBoardState();
   }
 
   addPlayer() {
@@ -180,7 +182,224 @@ export class Game implements OnInit, OnDestroy {
     }
   }
 
-  removePlayer(playerId: number) {
+  movePlayerRank(playerId: number, direction: 'up' | 'down') {
+    const currentPlayers = [...this.players()];
+    const playerIndex = currentPlayers.findIndex(p => p.id === playerId);
+
+    if (playerIndex === -1) return;
+
+    const newIndex = direction === 'up' ? playerIndex - 1 : playerIndex + 1;
+    if (newIndex < 0 || newIndex >= currentPlayers.length) return;
+
+    [currentPlayers[playerIndex], currentPlayers[newIndex]] =
+    [currentPlayers[newIndex], currentPlayers[playerIndex]];
+
+    currentPlayers.forEach((player, index) => {
+      player.rank = index + 1;
+    });
+
+    this.players.set(currentPlayers);
+  }
+
+  rollDice(playerId: number) {
+    if (!this.gameId) return;
+
+    this.gameService.rollDice(this.gameId, playerId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: RollResponse) => {
+          this.lastRoll = response.value;
+          this.validMoves.set({ [response.value]: response.valid_moves });
+          this.currentValidMoves.set(
+            response.valid_moves.map(([x, y]) => ({ x, y }))
+          );
+          this.addGameUpdate({
+            type: 'roll',
+            timestamp: new Date(),
+            message: `${this.getPlayerName(playerId)} rolled a ${response.value}`,
+            playerId
+          });
+        },
+        error: (error) => console.error('Failed to roll dice:', error)
+      });
+  }
+
+  makeMove(playerId: number, destination: [number, number]) {
+    if (!this.gameId) return;
+
+    this.gameService.movePlayer(this.gameId, playerId, destination)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: MoveResponse) => {
+          // Reset move-related state
+          this.validMoves.set({});
+          this.currentValidMoves.set([]);
+          this.lastRoll = undefined;
+
+          // Set new question if exists
+          this.currentQuestion.set(response.question);
+
+          // Update game state
+          this.loadPlayers();
+          this.updateBoardState();
+
+          // Update statistics
+          const stats = this.gameStats();
+          this.gameStats.set({
+            ...stats,
+            totalMoves: stats.totalMoves + 1
+          });
+
+          // Add move to game updates
+          this.addGameUpdate({
+            type: 'move',
+            timestamp: new Date(),
+            message: `${this.getPlayerName(playerId)} moved to (${destination.join(', ')})`,
+            playerId,
+            details: { destination }
+          });
+
+          // Check for victory
+          if (response.victory) {
+            this.handleVictory(playerId);
+          }
+        },
+        error: (error) => console.error('Failed to move player:', error)
+      });
+  }
+
+  submitAnswer(playerId: number, categoryId: number, correct: boolean) {
+    if (!this.gameId) return;
+
+    this.currentQuestion.set(null);
+
+    this.gameService.submitAnswer(this.gameId, playerId, categoryId, correct)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: TurnResponse) => {
+          const stats = this.gameStats();
+          this.gameStats.set({
+            ...stats,
+            questionsAnswered: stats.questionsAnswered + 1,
+            correctAnswers: stats.correctAnswers + (correct ? 1 : 0)
+          });
+
+          this.addGameUpdate({
+            type: 'answer',
+            timestamp: new Date(),
+            message: `${this.getPlayerName(playerId)} answered ${correct ? 'correctly' : 'incorrectly'} in ${this.getCategoryName(categoryId)}`,
+            playerId,
+            details: { categoryId, correct }
+          });
+
+          if (response.turn_index === -1) {
+            this.handleVictory(playerId);
+            return;
+          }
+
+          this.loadPlayers();
+          this.currentTurn.set(response);
+          this.updateBoardState();
+        },
+        error: (error) => {
+          console.error('Failed to submit answer:', error);
+          this.currentQuestion.set(null);
+        }
+      });
+  }
+
+  // Private Methods
+  private cleanup() {
+    if (this.gameId) {
+      this.gameService.deleteGame(this.gameId).subscribe();
+      this.gameService.deletePlayersInGame(this.gameId).subscribe();
+    }
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+    }
+    this.realTimeService.disconnect();
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private initializeGame() {
+    const gameCreate: GameCreate = { category_ids: this.gameCategories };
+
+    this.gameService.createGame(gameCreate)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (game) => {
+          this.gameId = game.id;
+          this.gameState.set(game);
+          this.initializeRealTimeUpdates();
+          this.resetGameState();
+          this.loadPlayers();
+          this.playing = false;
+          this.formGroup.reset();
+          this.joinCounter = 0;
+        },
+        error: (error) => console.error('Failed to create game:', error)
+      });
+  }
+
+  private resetGameState() {
+    this.currentTurn.set(undefined);
+    this.currentQuestion.set(null);
+    this.validMoves.set({});
+    this.currentValidMoves.set([]);
+    this.lastRoll = undefined;
+    this.gameUpdates.set([]);
+    this.gameStats.set({
+      totalMoves: 0,
+      questionsAnswered: 0,
+      correctAnswers: 0,
+      currentRound: 1,
+      timeElapsed: '00:00'
+    });
+  }
+
+  private initializeRealTimeUpdates() {
+    if (!this.gameId) return;
+
+    this.realTimeService.connect(this.gameId);
+    this.realTimeService.messages$
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (event) => this.handleGameEvent(event),
+        error: (error) => console.error('WebSocket error:', error)
+      });
+  }
+
+  private handleGameEvent(event: any) {
+    switch (event.event) {
+      case 'player_moved':
+        if (event.question) {
+          this.currentQuestion.set(event.question);
+        }
+        this.loadPlayers();
+        this.updateBoardState();
+        break;
+
+      case 'answer_result':
+        const shouldUpdateState = event.earned_chip || !event.correct;
+        if (shouldUpdateState) {
+          this.loadPlayers();
+          this.updateBoardState();
+        }
+        break;
+
+      case 'turn_advanced':
+        this.getCurrentTurn();
+        this.updateBoardState();
+        break;
+
+      case 'game_finished':
+        this.handleVictory(event.player_id);
+        break;
+    }
+  }
+
+  private removePlayer(playerId: number) {
     if (!this.gameId) return;
 
     this.playerService.deletePlayer(this.gameId, playerId)
@@ -207,36 +426,6 @@ export class Game implements OnInit, OnDestroy {
         },
         error: (error) => console.error('Failed to load players:', error)
       });
-  }
-
-  movePlayerRank(playerId: number, direction: 'up' | 'down') {
-    const currentPlayers = [...this.players()];
-    const playerIndex = currentPlayers.findIndex(p => p.id === playerId);
-
-    if (playerIndex === -1) return;
-
-    if (direction === 'up' && playerIndex > 0) {
-      [currentPlayers[playerIndex - 1], currentPlayers[playerIndex]] =
-      [currentPlayers[playerIndex], currentPlayers[playerIndex - 1]];
-    } else if (direction === 'down' && playerIndex < currentPlayers.length - 1) {
-      [currentPlayers[playerIndex], currentPlayers[playerIndex + 1]] =
-      [currentPlayers[playerIndex + 1], currentPlayers[playerIndex]];
-    }
-
-    currentPlayers.forEach((player, index) => {
-      player.rank = index + 1;
-    });
-
-    this.players.set(currentPlayers);
-  }
-
-  startGame() {
-    if (!this.gameId || this.players().length < 2) return;
-    this.playing = true;
-    this.getCurrentTurn();
-    this.startTimer();
-    this.startBoardStatePolling();
-    this.updateBoardState(); // Initial state update
   }
 
   private startTimer() {
@@ -268,95 +457,9 @@ export class Game implements OnInit, OnDestroy {
       });
   }
 
-  rollDice(playerId: number) {
-    if (!this.gameId) return;
-
-    this.gameService.rollDice(this.gameId, playerId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (response: RollResponse) => {
-          this.lastRoll = response.value;
-          this.validMoves.set({ [response.value]: response.valid_moves });
-          this.currentValidMoves.set(
-            response.valid_moves.map(([x, y]) => ({ x, y }))
-          );
-          this.addGameUpdate({
-            type: 'roll',
-            timestamp: new Date(),
-            message: `Rolled a ${response.value}`,
-            playerId
-          });
-        },
-        error: (error) => console.error('Failed to roll dice:', error)
-      });
-  }
-
-  makeMove(playerId: number, destination: [number, number]) {
-    if (!this.gameId) return;
-
-    this.gameService.movePlayer(this.gameId, playerId, destination)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (response: MoveResponse) => {
-          this.currentQuestion.set(response.question);
-          this.validMoves.set({});
-          this.currentValidMoves.set([]);
-          this.lastRoll = undefined;
-          this.loadPlayers();
-          this.updateBoardState(); // Update positions after move
-          this.addGameUpdate({
-            type: 'move',
-            timestamp: new Date(),
-            message: `Moved to (${destination.join(', ')})`,
-            playerId,
-            details: { destination }
-          });
-
-          if (response.victory) {
-            this.handleVictory(playerId);
-          }
-        },
-        error: (error) => console.error('Failed to move player:', error)
-      });
-  }
-
-  submitAnswer(playerId: number, categoryId: number, correct: boolean) {
-    if (!this.gameId) return;
-
-    this.gameService.submitAnswer(this.gameId, playerId, categoryId, correct)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (response: TurnResponse) => {
-          this.currentTurn.set(response);
-          this.currentQuestion.set(null);
-
-          const stats = this.gameStats();
-          this.gameStats.set({
-            ...stats,
-            questionsAnswered: stats.questionsAnswered + 1,
-            correctAnswers: stats.correctAnswers + (correct ? 1 : 0)
-          });
-
-          this.addGameUpdate({
-            type: 'answer',
-            timestamp: new Date(),
-            message: `Answered ${correct ? 'correctly' : 'incorrectly'}`,
-            playerId,
-            details: { categoryId, correct }
-          });
-
-          if (response.turn_index === -1) {
-            this.handleVictory(playerId);
-          } else {
-            this.loadPlayers();
-          }
-        },
-        error: (error) => console.error('Failed to submit answer:', error)
-      });
-  }
-
   private handleVictory(playerId: number) {
     this.playing = false;
+
     if (this.gameId) {
       this.gameService.finishGame(this.gameId).subscribe();
     }
@@ -364,14 +467,14 @@ export class Game implements OnInit, OnDestroy {
     this.addGameUpdate({
       type: 'victory',
       timestamp: new Date(),
-      message: 'Won the game!',
+      message: `${this.getPlayerName(playerId)} won the game!`,
       playerId
     });
 
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
     }
-    // Stop board state polling
+
     this.destroy$.next();
   }
 
@@ -380,110 +483,47 @@ export class Game implements OnInit, OnDestroy {
     this.gameUpdates.set([update, ...updates.slice(0, this.maxGameUpdates - 1)]);
   }
 
-  private handleGameEvent(event: any) {
-    switch (event.event) {
-      case 'player_moved':
-        this.handleMoveEvent(event);
-        break;
-      case 'answer_result':
-        this.handleAnswerEvent(event);
-        break;
-      case 'turn_advanced':
-        this.getCurrentTurn();
-        break;
-      case 'game_finished':
-        this.handleVictory(event.player_id);
-        break;
-    }
-  }
-
-  private handleMoveEvent(event: any) {
-    if (event.question) {
-      this.currentQuestion.set(event.question);
-    }
-    this.loadPlayers();
-  }
-
-  private handleAnswerEvent(event: any) {
-    if (event.correct && event.earned_chip) {
-      this.loadPlayers();
-    }
-    this.getCurrentTurn();
-  }
-
-  isPlayerTurn(playerId: number): boolean {
-    return this.currentTurn()?.player?.id === playerId;
-  }
-
-  getValidMovesForRoll(): [number, number][] {
-    if (!this.lastRoll) return [];
-    return this.validMoves()[this.lastRoll.toString()] || [];
-  }
-
-  canMakeMove(playerId: number): boolean {
-    return this.isPlayerTurn(playerId) && this.lastRoll !== undefined;
-  }
-
-  getPlayerStats(playerId: number) {
-    const player = this.players().find(p => p.id === playerId);
-    return {
-      chips: player?.chips || [],
-      position: player ? [player.position_x, player.position_y] : [0, 0],
-      rank: player?.rank || 0
-    };
-  }
-
   private updateBoardState() {
-  if (!this.gameId) return;
+    if (!this.gameId) return;
 
-  this.boardService.getBoardState(this.gameId)
-    .pipe(takeUntil(this.destroy$))
-    .subscribe({
-      next: (state) => {
-        // Update players with positions
-        const updatedPlayers = state.players.map(player => ({
-          ...player,
-          rank: this.players().find(p => p.id === player.id)?.rank || 1,
-          joinOrder: this.players().find(p => p.id === player.id)?.joinOrder || 0
-        }));
-        this.players.set(updatedPlayers);
+    this.boardService.getBoardState(this.gameId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (state) => {
+          // Update players with preserved ranks
+          const updatedPlayers = state.players.map(player => ({
+            ...player,
+            rank: this.players().find(p => p.id === player.id)?.rank || 1,
+            joinOrder: this.players().find(p => p.id === player.id)?.joinOrder || 0
+          }));
+          this.players.set(updatedPlayers);
 
-        // Update current turn
-        this.currentTurn.set({
-          player: state.players[state.current_turn_index],
-          turn_index: state.current_turn_index
-        });
-
-        // Update game state
-        if (this.gameState()) {
-          this.gameState.set({
-            ...this.gameState()!,
-            is_finished: state.is_finished
+          // Update turn state
+          this.currentTurn.set({
+            player: state.players[state.current_turn_index],
+            turn_index: state.current_turn_index
           });
-        }
-      },
-      error: (error) => console.error('Failed to update board state:', error)
-    });
-}
 
-private startBoardStatePolling() {
-  if (this.playing) {
-    interval(2000)  // Poll every 2 seconds
-      .pipe(
-        takeUntil(this.destroy$),
-        takeWhile(() => this.playing)
-      )
-      .subscribe(() => this.updateBoardState());
+          // Update game state
+          if (this.gameState()) {
+            this.gameState.set({
+              ...this.gameState()!,
+              is_finished: state.is_finished
+            });
+          }
+        },
+        error: (error) => console.error('Failed to update board state:', error)
+      });
   }
-}
 
-  // Add this method to your component class
-  formatTimestamp(date: Date): string {
-    return date.toLocaleTimeString('en-US', {
-      hour12: false,
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    });
+  private startBoardStatePolling() {
+    if (this.playing) {
+      interval(this.updateInterval)
+        .pipe(
+          takeUntil(this.destroy$),
+          takeWhile(() => this.playing)
+        )
+        .subscribe(() => this.updateBoardState());
+    }
   }
 }
