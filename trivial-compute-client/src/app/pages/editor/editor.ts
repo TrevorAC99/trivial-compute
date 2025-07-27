@@ -253,7 +253,11 @@ export class Editor implements OnInit {
       difficulty: d.difficulty,
       media_url: d.media_url,
     };
-    if (d.type === 'multiple_choice') payload.options = d.options;
+    if (d.type === 'multiple_choice') {
+      payload.options = d.options;
+    } else {
+      payload.options = [];
+    }
 
     const op: Observable<Question> = this.questionDialog.isEdit
       ? this.questionService.update(d.id!, payload)

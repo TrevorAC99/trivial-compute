@@ -1,6 +1,6 @@
 <div class="editor-page">
   <div class="editor-header">
-    <h1>Trivial Compute: Practice Question Editor</h1>
+    <h1>Trivial Compute: Question Editor</h1>
     <p>
       Create and organize question banks to customize practice and assessments
       for your students.
@@ -9,10 +9,10 @@
 
   <div class="action-buttons">
     <button class="toggle-btn" (click)="openCategoryDialog()">
-      + Create New Topic Category
+      + Create New Category
     </button>
     <button class="toggle-btn" (click)="openQuestionDialog()">
-      + Create New Practice Question
+      + Create New Question
     </button>
   </div>
 
@@ -20,10 +20,10 @@
     <div class="section-header">
       <div class="section-toggle" (click)="toggleSection('viewCategories')">
         <span class="arrow" [class.open]="categoryOpen['viewCategories']"></span>
-        <span>Topic Categories &amp; Practice Questions</span>
+        <span>Categories &amp; Questions</span>
       </div>
       <p class="section-description">
-        View and manage your Topic Categories and Practice Questions. You can
+        View and manage your Categories and Questions. You can
         update or remove items in the list below.
       </p>
     </div>
@@ -33,7 +33,7 @@
         *ngIf="categoriesLoaded && categories.length === 0"
         class="no-categories"
       >
-        <p>No topic categories have been created yet.</p>
+        <p>No categories have been created yet.</p>
       </div>
 
       <div
@@ -159,7 +159,7 @@
   <div class="modal-backdrop" *ngIf="categoryDialog.visible">
     <div class="modal-dialog">
       <h3>
-        {{ categoryDialog.isEdit ? 'Edit Topic Category' : 'Create New Topic Category' }}
+        {{ categoryDialog.isEdit ? 'Edit Category' : 'Create New Category' }}
       </h3>
       <form (ngSubmit)="saveCategoryDialog()" #catForm="ngForm">
         <p class="form-hint">
@@ -167,7 +167,7 @@
         </p>
         <div class="form-group">
           <label>
-            Topic Category Name <span class="required-asterisk">*</span>
+            Category Name <span class="required-asterisk">*</span>
           </label>
           <input
             type="text"
@@ -178,7 +178,7 @@
         </div>
         <div class="form-group">
           <label>
-            Highlight Color <span class="required-asterisk">*</span>
+            Color <span class="required-asterisk">*</span>
           </label>
           <select
             [(ngModel)]="categoryDialog.data.color"
@@ -203,7 +203,7 @@
             type="submit"
             [disabled]="catForm.invalid"
           >
-            {{ categoryDialog.isEdit ? 'Save Changes' : 'Create Category' }}
+            {{ categoryDialog.isEdit ? 'Save Changes' : 'Create New Category' }}
           </button>
           <button
             class="toggle-btn"
@@ -222,8 +222,8 @@
       <h3>
         {{
           questionDialog.isEdit
-            ? 'Edit Practice Question'
-            : 'Create New Practice Question'
+            ? 'Edit Question'
+            : 'Create New Question'
         }}
       </h3>
       <form (ngSubmit)="saveQuestionDialog()" #qForm="ngForm">
@@ -232,7 +232,7 @@
         </p>
         <div class="form-group">
           <label>
-            Topic Category <span class="required-asterisk">*</span>
+            Category <span class="required-asterisk">*</span>
           </label>
           <select
             [(ngModel)]="questionDialog.data.category_id"
@@ -349,7 +349,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Media URL (optional)</label>
+          <label>Media URL</label>
           <input
             type="text"
             [(ngModel)]="questionDialog.data.media_url"
@@ -365,7 +365,7 @@
             {{
               questionDialog.isEdit
                 ? 'Save Question'
-                : 'Create Practice Question'
+                : 'Create New Question'
             }}
           </button>
           <button
