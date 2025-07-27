@@ -1,8 +1,17 @@
 import { Component, ElementRef, input, OnDestroy, OnInit, output, viewChild } from '@angular/core';
 import { Category, Color, Player, GridCoordinate, BoardClickEvent } from '../common';
 
+interface BoardSize {
+  squareSize: number;
+  halfSquareSize: number;
+  quarterSquareSize: number;
+  lineWidth: number;
+  fontSize: number;
+}
+
 @Component({
   selector: 'app-board',
+  standalone: true,
   imports: [],
   templateUrl: './board.html',
   styleUrl: './board.scss'
@@ -18,29 +27,15 @@ export class Board implements OnInit, OnDestroy {
   players = input.required<Player[]>();
   currentPlayerId = input<number | null>();
   validMoveOptions = input<GridCoordinate[]>([]);
+  diceRoll = input<number | null>();
 
   boardClick = output<BoardClickEvent>();
+  diceClick = output<number>();
 
   ngOnInit() {
-    // Just for testing
-    this.players()[0].chips.add(Category.Red);
-    this.players()[0].chips.add(Category.Blue);
-    if (this.players().length >= 2) {
-      this.players()[1].chips.add(Category.Yellow);
-      this.players()[1].chips.add(Category.Green);
-    }
-    if (this.players().length >= 3) {
-      this.players()[2].chips.add(Category.Green);
-    }
-    if (this.players().length >= 4) {
-      this.players()[3].chips.add(Category.Blue);
-    }
-
     this.gameBoard = this.gameBoardRef().nativeElement;
     this.ctx = this.gameBoard.getContext('2d')!;
-  
     this.setBoardSize(160);
-
     this.start();
   }
 
@@ -49,27 +44,21 @@ export class Board implements OnInit, OnDestroy {
   }
 
   onBoardClick(event: MouseEvent) {
-    const { squareSize } = this.boardSize
+    const { squareSize } = this.boardSize;
     const x = Math.floor(event.offsetX * 2 / squareSize);
     const y = Math.floor(event.offsetY * 2 / squareSize);
-    const horizontal = (event.offsetX * 2) < ((x + 0.5) * squareSize) ? 'left' : 'right';
-    const vertical = (event.offsetY * 2) < ((y + 0.5) * squareSize) ? 'top' : 'bottom';
 
-    this.boardClick.emit({ x, y, horizontal, vertical });
-  }
-
-  start() {
-    const step = (time: DOMHighResTimeStamp) => {
-      this.draw(time);
-        this.frameRequestHandle = requestAnimationFrame(step);
+    // Check for dice click first
+    if ((x === 0 || x === 8) && (y === 0 || y === 8)) {
+      if (this.currentPlayerId()) {
+        this.diceClick.emit(this.currentPlayerId()!);
+      }
+      return;
     }
 
-    step(Number(document.timeline.currentTime));
-  }
-
-  stop() {
-    if (this.frameRequestHandle)
-      cancelAnimationFrame(this.frameRequestHandle);
+    const horizontal = (event.offsetX * 2) < ((x + 0.5) * squareSize) ? 'left' : 'right';
+    const vertical = (event.offsetY * 2) < ((y + 0.5) * squareSize) ? 'top' : 'bottom';
+    this.boardClick.emit({ x, y, horizontal, vertical });
   }
 
   increaseBoardSize() {
@@ -77,13 +66,33 @@ export class Board implements OnInit, OnDestroy {
   }
 
   decreaseBoardSize() {
-    if (this.boardSize.squareSize > 40)
+    if (this.boardSize.squareSize > 40) {
       this.setBoardSize(this.boardSize.squareSize - 8);
+    }
+  }
+
+  private start() {
+    const step = (time: DOMHighResTimeStamp) => {
+      this.draw(time);
+      this.frameRequestHandle = requestAnimationFrame(step);
+    }
+    step(Number(document.timeline.currentTime));
+  }
+
+  private stop() {
+    if (this.frameRequestHandle) {
+      cancelAnimationFrame(this.frameRequestHandle);
+    }
   }
 
   private setBoardSize(squareSize: number) {
-    this.boardSize = boardSize(squareSize);
-    // Clear d6 cache to allow them to be recomputed
+    this.boardSize = {
+      squareSize,
+      halfSquareSize: squareSize / 2,
+      quarterSquareSize: squareSize / 4,
+      lineWidth: squareSize / 20,
+      fontSize: squareSize * 0.35
+    };
     d6Cache.clear();
     this.gameBoard.style.height = `${squareSize * 9 / 2}px`;
     this.gameBoard.style.width = `${squareSize * 9 / 2}px`;
@@ -92,71 +101,77 @@ export class Board implements OnInit, OnDestroy {
   }
 
   private draw(time: number) {
-    const { ctx, boardSize, players} = this;
+    const { ctx, boardSize } = this;
     const { squareSize, lineWidth, fontSize } = boardSize;
-    ctx.lineWidth = lineWidth;
 
     ctx.clearRect(0, 0, this.gameBoard.width, this.gameBoard.height);
 
-    // Draw each of the squares, first the color fill then the outline
+    // Draw board squares
     for (let x = 0; x < 9; x++) {
       for (let y = 0; y < 9; y++) {
-        let square = boardColors[y][x];
+        const square = boardColors[y][x];
         if (square === Square._) continue;
         ctx.fillStyle = square;
         ctx.fillRect(squareSize * x, squareSize * y, squareSize, squareSize);
         ctx.strokeRect(squareSize * x, squareSize * y, squareSize, squareSize);
       }
     }
-    // Draw a rectangle around the whole board so the outer edges don't look too thin.
+
+    // Board outline
     ctx.lineWidth = lineWidth * 2;
     ctx.strokeRect(0, 0, squareSize * 9, squareSize * 9);
 
+    // HQ text
     ctx.lineWidth = lineWidth;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-
     ctx.fillStyle = 'black';
     ctx.font = `${fontSize}px sans-serif`;
 
-    // Add HQ text
-    ctx.fillText('HQ', squareSize * (4.5), squareSize * (0.5));
-    ctx.fillText('HQ', squareSize * (0.5), squareSize * (4.5));
-    ctx.fillText('HQ', squareSize * (8.5), squareSize * (4.5));
-    ctx.fillText('HQ', squareSize * (4.5), squareSize * (8.5));
+    ['HQ'].forEach((text, i) => {
+      const positions = [[4.5, 0.5], [0.5, 4.5], [8.5, 4.5], [4.5, 8.5]];
+      positions.forEach(([x, y]) => {
+        ctx.fillText(text, squareSize * x, squareSize * y);
+      });
+    });
 
-    // Dice in the corners
-    this.drawCornerD6(0, 0);
-    this.drawCornerD6(8, 0);
-    this.drawCornerD6(0, 8);
-    this.drawCornerD6(8, 8);
+    // Draw dice
+    [[0, 0], [8, 0], [0, 8], [8, 8]].forEach(([x, y]) => {
+      this.drawCornerD6(x, y);
+    });
 
+    // Draw players
+    this.drawPlayers(time);
 
-    players().forEach((player, index) => {
+    // Draw valid moves
+    this.drawValidMoves(time);
+  }
+
+  private drawPlayers(time: number) {
+    // Draw non-current players first
+    this.players().forEach((player, index) => {
       if (this.currentPlayerId() === player.id) return;
-      let relX = index % 2;
-      let relY = index >> 1;
-      
-      this.drawPlayer(player, relX, relY, time);
+      this.drawPlayer(player, index % 2, Math.floor(index / 2), time);
     });
 
-    // Draw the current player last so it draws on top.
-    players().forEach((player, index) => {
+    // Draw current player on top
+    this.players().forEach((player, index) => {
       if (this.currentPlayerId() !== player.id) return;
-      let relX = index % 2;
-      let relY = index >> 1;
-      
-      this.drawPlayer(player, relX, relY, time);
+      this.drawPlayer(player, index % 2, Math.floor(index / 2), time);
     });
+  }
+
+  private drawValidMoves(time: number) {
+    const { ctx, boardSize: { squareSize, lineWidth } } = this;
 
     this.validMoveOptions().forEach(({x, y}) => {
       const circle = new Path2D();
       const circleRadius = squareSize * 0.25 + squareSize * 0.25 * (Math.sin(time / 300) / 3 + 0.5);
-      circle.arc((x + 0.5) * squareSize, (y + 0.5) * squareSize, circleRadius, 0, 2 * Math.PI);
+      circle.arc((x + 0.5) * squareSize, (y + 0.5) * squareSize, circleRadius, 0, Math.PI * 2);
 
       const dot = new Path2D();
       const dotRadius = circleRadius / 2;
-      dot.arc((x + 0.5) * squareSize, (y + 0.5) * squareSize, dotRadius, 0, 2 * Math.PI);
+      dot.arc((x + 0.5) * squareSize, (y + 0.5) * squareSize, dotRadius, 0, Math.PI * 2);
 
       ctx.lineWidth = lineWidth * 0.75;
       ctx.strokeStyle = 'black';
@@ -167,79 +182,87 @@ export class Board implements OnInit, OnDestroy {
   }
 
   private drawPlayer(player: Player, relX: number, relY: number, time: number) {
-    const { ctx, boardSize } = this;
-    const { squareSize, quarterSquareSize, lineWidth, fontSize } = boardSize;
-    // Player pawns
+    const { ctx, boardSize: { squareSize, quarterSquareSize, lineWidth, fontSize } } = this;
+
+    // Player pawn
     const circle = new Path2D();
-    let radius = quarterSquareSize;
-    if (this.currentPlayerId() === player.id)
-      radius = quarterSquareSize * 0.75 + (Math.sin(time / 300) / 2 + 0.5) * quarterSquareSize * 0.4;
-    circle.arc((0.25 + (relX * 0.5) + player.x) * squareSize, (0.25 + (relY * 0.5) + player.y) * squareSize, radius, 0, 2 * Math.PI);
+    const radius = this.currentPlayerId() === player.id
+      ? quarterSquareSize * 0.75 + (Math.sin(time / 300) / 2 + 0.5) * quarterSquareSize * 0.4
+      : quarterSquareSize;
+
+    circle.arc(
+      (0.25 + (relX * 0.5) + player.x) * squareSize,
+      (0.25 + (relY * 0.5) + player.y) * squareSize,
+      radius,
+      0,
+      Math.PI * 2
+    );
+
     ctx.fillStyle = player.color;
     ctx.fill(circle);
     ctx.lineWidth = lineWidth * 0.5;
     ctx.stroke(circle);
 
-    // Player Name
+    // Player name
     ctx.fillStyle = 'black';
     ctx.font = `${fontSize}px sans-serif`;
-    let name = player.name;
-    if (this.currentPlayerId() === player.id) name = '★ ' + name + ' ★';
+    const name = this.currentPlayerId() === player.id ? `★ ${player.name} ★` : player.name;
     ctx.fillText(name, squareSize * (2.5 + relX * 4), squareSize * (1.5 + relY * 4));
 
-    // Chip "Inventory"
+    // Chips
     this.drawChipSquare(player, relX, relY);
   }
 
-  /**
-   * Draws a d6 on its 6 side in the specified grid square
-   * @param ctx Rendering context
-   * @param boardX X axis grid index (0-8)
-   * @param boardY Y axis grid index (0-8)
-   * @param boardSize 
-   */
   private drawCornerD6(boardX: number, boardY: number) {
-    // Since the dots are always in the same place, we can cache so we don't need to recalculate the dots every time.
     const key = boardX + boardY * 9;
+    //console.log(key);
+    //console.log(boardX, boardY);
     let fn = d6Cache.get(key);
-    if (!fn) {
-      fn = this.getD6aFn(boardX, boardY);
+    if (!fn || this.diceRoll()) {
+      fn = this.getD6Fn(boardX, boardY, this.diceRoll() || 6);
       d6Cache.set(key, fn);
     }
     fn(this.ctx);
   }
 
-  /**
-   * Factory for functions that draw dice in the corners
-   * @param boardX X axis grid index (0-8)
-   * @param boardY Y axis grid index (0-8)
-   * @returns A cacheable function that will draw a d6 on its 6 side in the specified grid square.
-   */
-  private getD6aFn(boardX: number, boardY: number): (ctx: CanvasRenderingContext2D) => void {
-    const { boardSize } = this;
-    const { squareSize, halfSquareSize, lineWidth } = boardSize;
+  private getD6Fn(boardX: number, boardY: number, value: number) {
+    const { boardSize: { squareSize, halfSquareSize, lineWidth } } = this;
     const rectX = (0.25 + boardX) * squareSize;
     const rectY = (0.25 + boardY) * squareSize;
     const centerX = (0.5 + boardX) * squareSize;
     const centerY = (0.5 + boardY) * squareSize;
     const dotOffset = squareSize / 7;
-    const dots = [0,1,2,3,4,5].map(dotNum => {
-      const dot = new Path2D()
-      const dotX = dotNum % 2 === 0 ? centerX - dotOffset : centerX + dotOffset;
-      let dotY = centerY;
-      switch (dotNum % 3) {
-        case 0:
-          dotY -= dotOffset;
-          break;
-        case 2:
-          dotY += dotOffset;
-          break;
-        default:
-          break;
-      }
-      dot.arc(dotX, dotY, squareSize / 18, 0, Math.PI * 2);
+
+    const dotPositions: [number, number][] = [];
+
+    if (value % 2 === 1) {
+      dotPositions.push([centerX, centerY]);
+    }
+    if (value >= 2) {
+      dotPositions.push(
+        [centerX - dotOffset, centerY - dotOffset],
+        [centerX + dotOffset, centerY + dotOffset]
+      );
+    }
+    if (value >= 4) {
+      dotPositions.push(
+        [centerX + dotOffset, centerY - dotOffset],
+        [centerX - dotOffset, centerY + dotOffset]
+      );
+    }
+    if (value === 6) {
+      dotPositions.push(
+        [centerX - dotOffset, centerY],
+        [centerX + dotOffset, centerY]
+      );
+    }
+
+    const dots = dotPositions.map(([x, y]) => {
+      const dot = new Path2D();
+      dot.arc(x, y, squareSize / 18, 0, Math.PI * 2);
       return dot;
     });
+
     return (ctx: CanvasRenderingContext2D) => {
       ctx.lineWidth = lineWidth * 0.75;
       ctx.strokeStyle = 'black';
@@ -249,30 +272,40 @@ export class Board implements OnInit, OnDestroy {
     };
   }
 
-  /**
-   * Draws the chip "inventory" for a player
-   * @param player 
-   * @param relX 
-   * @param relY 
-   */
   private drawChipSquare(player: Player, relX: number, relY: number) {
-    const { ctx, boardSize } = this;
-    const { squareSize, halfSquareSize, lineWidth } = boardSize;
+    const { ctx, boardSize: { squareSize, halfSquareSize, lineWidth } } = this;
     const chipSquareX = squareSize * (2 + relX * 4);
     const chipSquareY = squareSize * (2 + relY * 4);
 
     ctx.lineWidth = lineWidth;
     ctx.fillStyle = player.color;
-    ctx.fillRect(chipSquareX - squareSize * 0.25, chipSquareY - squareSize * 0.25, squareSize * 1.5, squareSize * 1.5)
-    ctx.strokeRect(chipSquareX - squareSize * 0.25, chipSquareY - squareSize * 0.25, squareSize * 1.5, squareSize * 1.5)
+    ctx.fillRect(
+      chipSquareX - squareSize * 0.25,
+      chipSquareY - squareSize * 0.25,
+      squareSize * 1.5,
+      squareSize * 1.5
+    );
+    ctx.strokeRect(
+      chipSquareX - squareSize * 0.25,
+      chipSquareY - squareSize * 0.25,
+      squareSize * 1.5,
+      squareSize * 1.5
+    );
 
-    const drawSingleChip = (chip: Category, color: Color, relX: number, relY: number) => {
-      if (player.chips.has(chip))
-        ctx.fillStyle = color;
-      else
-        ctx.fillStyle = 'white';
-      ctx.fillRect(chipSquareX + halfSquareSize * relX, chipSquareY + halfSquareSize * relY, halfSquareSize, halfSquareSize);
-      ctx.strokeRect(chipSquareX + halfSquareSize * relX, chipSquareY + halfSquareSize * relY, halfSquareSize, halfSquareSize);
+    const drawSingleChip = (category: Category, color: Color, relX: number, relY: number) => {
+      ctx.fillStyle = player.chips.has(category) ? color : 'white';
+      ctx.fillRect(
+        chipSquareX + halfSquareSize * relX,
+        chipSquareY + halfSquareSize * relY,
+        halfSquareSize,
+        halfSquareSize
+      );
+      ctx.strokeRect(
+        chipSquareX + halfSquareSize * relX,
+        chipSquareY + halfSquareSize * relY,
+        halfSquareSize,
+        halfSquareSize
+      );
     };
 
     drawSingleChip(Category.Red, Color.Red, 0, 0);
@@ -307,21 +340,3 @@ const boardColors: BoardLayout = [
   [Square.B, Square._, Square._, Square._, Square.G, Square._, Square._, Square._, Square.B],
   [Square.W, Square.Y, Square.R, Square.G, Square.B, Square.Y, Square.R, Square.G, Square.W],
 ];
-
-function boardSize(squareSize: number): BoardSize {
-  return {
-    squareSize,
-    halfSquareSize: squareSize / 2,
-    quarterSquareSize: squareSize / 4,
-    lineWidth: squareSize / 20,
-    fontSize: squareSize * 0.35,
-  }
-}
-
-interface BoardSize {
-  squareSize: number;
-  halfSquareSize: number;
-  quarterSquareSize: number;
-  lineWidth: number;
-  fontSize: number;
-}
