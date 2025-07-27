@@ -10,7 +10,7 @@ and tags for modular API organization.
 
 from fastapi import FastAPI
 from .lifecycles import on_startup, on_shutdown
-from .routers import home, category, question, game, player, gameplay, board, admin, websocket
+from .routers import home, category, question, game, player, board, admin, websocket
 from .middleware import setup_cors
 
 app = FastAPI(title="Trivial Compute")
@@ -55,11 +55,6 @@ app.include_router(
     tags=["Players"]
 )
 
-app.include_router(
-    gameplay.router,
-    prefix="/gameplay",
-    tags=["Gameplay"]
-)
 
 app.include_router(
     board.router,
