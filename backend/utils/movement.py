@@ -3,17 +3,35 @@ movement.py
 
 Provides movement-related utilities for the game board, including validation
 of die-based movement and directional pathfinding.
-
-Exports:
-- get_valid_destinations: Returns all reachable coordinates from a position
-  given a die roll, constrained to orthogonal directions and board boundaries.
 """
 
-from typing import List, Tuple
+from typing import List, Tuple, Set
 
 # Dimensions of the game board
 BOARD_WIDTH = 9
 BOARD_HEIGHT = 9
+
+# Define the colored squares on the board (including HQ squares)
+VALID_SQUARES: Set[Tuple[int, int]] = {
+    # Top section
+    (2,0), (3,0), (4,0), (5,0), (6,0),  # Top row with HQ
+    (2,1), (4,1), (6,1),                 # Second row connections
+
+    # Middle section - horizontal path
+    (0,4), (1,4), (2,4), (3,4), (4,4), (5,4), (6,4), (7,4), (8,4),  # Middle row with HQs
+
+    # Middle section - vertical paths
+    (4,1), (4,2), (4,3),  # Top to middle
+    (4,5), (4,6), (4,7),  # Middle to bottom
+
+    # Bottom section
+    (2,7), (4,7), (6,7),                 # Second-to-last row connections
+    (2,8), (3,8), (4,8), (5,8), (6,8),  # Bottom row with HQ
+}
+
+def is_valid_square(x: int, y: int) -> bool:
+    """Check if the coordinate represents a valid square on the board."""
+    return (x, y) in VALID_SQUARES
 
 def get_valid_destinations(x: int, y: int, die_roll: int) -> List[Tuple[int, int]]:
     """
@@ -21,7 +39,7 @@ def get_valid_destinations(x: int, y: int, die_roll: int) -> List[Tuple[int, int
     from a given starting position using the die roll.
 
     Movement is allowed only in four orthogonal directions
-    (up, down, left, right), and cannot go out of bounds.
+    along the colored squares of the board.
 
     Args:
         x (int): Current X-coordinate of the player.
@@ -40,18 +58,20 @@ def get_valid_destinations(x: int, y: int, die_roll: int) -> List[Tuple[int, int
         using depth-first search.
         """
         if steps_left == 0:
-            valid_moves.add(pos)
+            if is_valid_square(*pos):
+                valid_moves.add(pos)
             return
 
         for dx, dy in directions:
             nx, ny = pos[0] + dx, pos[1] + dy
-            if 0 <= nx < BOARD_WIDTH and 0 <= ny < BOARD_HEIGHT:
+            # Only continue DFS if the next square is a valid colored square
+            if 0 <= nx < BOARD_WIDTH and 0 <= ny < BOARD_HEIGHT and is_valid_square(nx, ny):
                 dfs((nx, ny), steps_left - 1)
 
-    # Start DFS from the current position
-    dfs((x, y), die_roll)
+    # Start DFS from the current position (must be a valid square)
+    if is_valid_square(x, y):
+        dfs((x, y), die_roll)
 
     # Remove the original position; player must move
     valid_moves.discard((x, y))
-    print(list(valid_moves))
     return list(valid_moves)
