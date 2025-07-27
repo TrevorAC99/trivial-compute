@@ -1,6 +1,70 @@
-<app-board
+<div class="game-container">
+  <app-board
     [players]="players()"
     [currentPlayerId]="currentTurn()?.player?.id"
     [validMoveOptions]="validMoves()"
-    (boardClick)="onBoardClick($event)"
-/>
+    [diceRoll]="lastRoll()"
+    (boardClick)="onBoardClick($any($event))"
+    (diceClick)="onDiceClick($any($event))"
+  />
+
+  @if (currentQuestion()) {
+    <div class="question-overlay">
+      <div class="question-card">
+        <h3>Question for {{ getPlayerName(landedPlayerId()!) }}</h3>
+        <p class="question-text">{{currentQuestion()!.question_text}}</p>
+
+        @if (currentQuestion()!.media_url) {
+          <div class="media-content">
+            @switch (getMediaType(currentQuestion()!.media_url!)) {
+              @case ('image') {
+                <img [src]="currentQuestion()!.media_url" alt="Question media">
+              }
+              @case ('video') {
+                <video controls>
+                  <source [src]="currentQuestion()!.media_url" type="video/mp4">
+                  Your browser does not support the video tag.
+                </video>
+              }
+              @case ('audio') {
+                <audio controls>
+                  <source [src]="currentQuestion()!.media_url" type="audio/mpeg">
+                  Your browser does not support the audio tag.
+                </audio>
+              }
+            }
+          </div>
+        }
+
+        <div class="answer-section">
+          @if (!isAnswerVisible()) {
+            <button class="show-answer-btn" (click)="showAnswer()">Show Answer</button>
+          } @else {
+            <p class="answer-label">Answer:</p>
+            <p class="answer-text">{{currentQuestion()!.answer}}</p>
+            <div class="answer-buttons">
+              <button
+                class="correct-btn"
+                (click)="submitAnswer(true)"
+              >
+                Correct Answer
+              </button>
+              <button
+                class="incorrect-btn"
+                (click)="submitAnswer(false)"
+              >
+                Incorrect Answer
+              </button>
+            </div>
+          }
+        </div>
+
+        @if (shouldGetChip(landedPlayerId()!)) {
+          <div class="chip-info">
+            <p>Answer correctly to earn a chip!</p>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

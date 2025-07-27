@@ -1,17 +1,25 @@
-
-import { Component, input, output, EventEmitter } from '@angular/core';
+import { Component, input, output, signal, effect } from '@angular/core';
 import { Board } from '../board/board';
 import { Player, Color, GridCoordinate, BoardClickEvent } from '../common';
 import { PlayerResponse } from '../../../core/models/player.model';
+import { Question } from '../../../core/models/question.model';
 import { GameResponse, TurnResponse } from '../../../core/models/game.model';
+
+type MediaType = 'image' | 'video' | 'audio' | 'unknown';
 
 @Component({
   selector: 'app-play-screen',
   standalone: true,
   imports: [Board],
-  templateUrl: './play-screen.html'
+  templateUrl: './play-screen.html',
+  styleUrl: './play-screen.scss'
 })
 export class PlayScreen {
+  isAnswerVisible = signal(false);
+  answeringPlayerId = signal<number | null>(null);
+  landedPlayerId = signal<number | null>(null);
+  private lastQuestionId: number | null = null;
+
   players = input.required<Player[], PlayerResponse[]>({
     transform: (responses: PlayerResponse[]) =>
       responses.map((player, index) => ({
@@ -24,15 +32,36 @@ export class PlayScreen {
       }))
   });
 
+  currentQuestion = input<Question | null>();
   gameState = input<GameResponse | null>();
   currentTurn = input<TurnResponse>();
+  lastRoll = input<number | null>(null);
   validMoves = input.required<GridCoordinate[], [number, number][]>({
     alias: 'validMoveOptions',
     transform: (moves: [number, number][]) =>
       moves ? moves.map(([x, y]) => ({ x, y } as GridCoordinate)) : []
   });
 
+  onAnswer = output<{playerId: number, categoryId: number, correct: boolean}>();
   onMove = output<{playerId: number, destination: [number, number]}>();
+  onRollDice = output<number>();
+
+  constructor() {
+    effect(() => {
+      const question = this.currentQuestion();
+      if (question?.id !== this.lastQuestionId) {
+        this.isAnswerVisible.set(false);
+        this.lastQuestionId = question?.id ?? null;
+        if (question) {
+          // Set landed player as current turn player when question appears
+          const currentPlayer = this.currentTurn()?.player;
+          if (currentPlayer) {
+            this.landedPlayerId.set(currentPlayer.id);
+          }
+        }
+      }
+    });
+  }
 
   onBoardClick(event: BoardClickEvent) {
     const currentPlayer = this.currentTurn()?.player;
@@ -43,17 +72,59 @@ export class PlayScreen {
       });
     }
   }
+
+  onDiceClick(playerId: number) {
+    const currentPlayer = this.currentTurn()?.player;
+    if (currentPlayer && currentPlayer.id === playerId) {
+      this.onRollDice.emit(playerId);
+    }
+  }
+
+  showAnswer() {
+    this.isAnswerVisible.set(true);
+  }
+
+  submitAnswer(correct: boolean) {
+    const currentPlayer = this.currentTurn()?.player;
+    if (currentPlayer && this.currentQuestion()) {
+      this.onAnswer.emit({
+        playerId: currentPlayer.id,
+        categoryId: this.currentQuestion()!.category_id,
+        correct: correct
+      });
+    }
+  }
+
+  shouldGetChip(playerId: number): boolean {
+    return this.landedPlayerId() === playerId;
+  }
+
+  getPlayerName(playerId: number): string {
+    return this.players()?.find(p => p.id === playerId)?.name || 'Unknown Player';
+  }
+
+  getMediaType(url: string): MediaType {
+    const extension = url.split('.').pop()?.toLowerCase();
+    if (!extension) return 'unknown';
+
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp'].includes(extension)) {
+      return 'image';
+    }
+    if (['mp4', 'webm', 'ogg'].includes(extension)) {
+      return 'video';
+    }
+    if (['mp3', 'wav'].includes(extension)) {
+      return 'audio';
+    }
+    return 'unknown';
+  }
 }
 
 function assignColor(index: number): Color {
   switch (index) {
-    case 0:
-      return Color.Red;
-    case 1:
-      return Color.Yellow;
-    case 2:
-      return Color.Green;
-    default:
-      return Color.Blue;
+    case 0: return Color.Red;
+    case 1: return Color.Yellow;
+    case 2: return Color.Green;
+    default: return Color.Blue;
   }
 }
