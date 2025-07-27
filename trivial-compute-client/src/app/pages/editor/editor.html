@@ -1,32 +1,39 @@
 <div class="editor-page">
   <div class="editor-header">
-    <h1>Trivial Compute: Question Editor</h1>
+    <h1>Trivial Compute: Practice Question Editor</h1>
     <p>
-      Build and customize your own trivia-style categories and questions to
-      power your interactive learning experience.
+      Create and organize question banks to customize practice and assessments
+      for your students.
     </p>
   </div>
 
   <div class="action-buttons">
-    <button class="toggle-btn" (click)="openCategoryDialog()">+ Add Category</button>
-    <button class="toggle-btn" (click)="openQuestionDialog()">+ Add Question</button>
+    <button class="toggle-btn" (click)="openCategoryDialog()">
+      + Create New Topic Category
+    </button>
+    <button class="toggle-btn" (click)="openQuestionDialog()">
+      + Create New Practice Question
+    </button>
   </div>
 
   <div class="bubble-section" [class.open]="categoryOpen['viewCategories']">
     <div class="section-header">
       <div class="section-toggle" (click)="toggleSection('viewCategories')">
         <span class="arrow" [class.open]="categoryOpen['viewCategories']"></span>
-        <span>Categories and Questions</span>
+        <span>Topic Categories &amp; Practice Questions</span>
       </div>
       <p class="section-description">
-        Manage your existing categories and their questions. You can edit or
-        delete them below.
+        View and manage your Topic Categories and Practice Questions. You can
+        update or remove items in the list below.
       </p>
     </div>
 
     <div class="bubble-content">
-      <div *ngIf="categories.length === 0" class="no-categories">
-        <p>No categories available.</p>
+      <div
+        *ngIf="categoriesLoaded && categories.length === 0"
+        class="no-categories"
+      >
+        <p>No topic categories have been created yet.</p>
       </div>
 
       <div
@@ -36,20 +43,21 @@
         [ngStyle]="{ 'border-left-color': category.color }"
       >
         <div class="category-header">
-          <span
-            class="category-toggle-arrow arrow"
-            [class.open]="categoryOpenStates[category.id!]"
-            (click)="toggleCategorySection(category.id!)"
-            title="{{
-              categoryOpenStates[category.id!]
-                ? 'Hide Questions'
-                : 'Show Questions'
-            }}"
-          ></span>
           <div class="category-title">
             <span class="category-name">{{ category.name }}</span>
           </div>
-          <div class="category-actions">
+          <div class="category-header-actions">
+            <button
+              type="button"
+              class="toggle-btn small"
+              (click)="toggleCategorySection(category.id!)"
+            >
+              {{
+                categoryOpenStates[category.id!]
+                  ? 'Hide Questions'
+                  : 'Show Questions'
+              }}
+            </button>
             <button
               class="toggle-btn"
               (click)="openCategoryDialog(category)"
@@ -70,7 +78,7 @@
             *ngIf="getCategoryQuestions(category.id!).length === 0"
             class="no-questions"
           >
-            This category has no available questions.
+            <p>No questions in this category yet.</p>
           </div>
 
           <div class="question-list">
@@ -80,10 +88,21 @@
             >
               <div class="question-block">
                 <div class="question-header">
-                  <span class="question-title">{{
-                    question.question_text
-                  }}</span>
-                  <div class="question-actions">
+                  <span class="question-title">
+                    {{ question.question_text }}
+                  </span>
+                  <div class="question-header-actions">
+                    <button
+                      type="button"
+                      class="toggle-btn small"
+                      (click)="toggleQuestionSection(question.id!)"
+                    >
+                      {{
+                        questionOpenStates[question.id!]
+                          ? 'Hide Details'
+                          : 'Show Details'
+                      }}
+                    </button>
                     <button
                       class="toggle-btn"
                       (click)="openQuestionDialog(question)"
@@ -98,26 +117,32 @@
                     </button>
                   </div>
                 </div>
-                <div class="question-details">
-                  <p><strong>Answer:</strong> {{ question.answer }}</p>
+
+                <div
+                  class="question-details"
+                  [class.open]="questionOpenStates[question.id!]"
+                >
                   <p>
-                    <strong>Type:</strong>
-                    {{ normalizeLabels(question.type) }}
+                    <strong>Correct Answer:</strong> {{ question.answer }}
                   </p>
                   <p>
-                    <strong>Difficulty:</strong>
+                    <strong>Type:</strong> {{ normalizeLabels(question.type) }}
+                  </p>
+                  <p>
+                    <strong>Difficulty Level:</strong>
                     {{ normalizeLabels(question.difficulty) }}
                   </p>
                   <p *ngIf="question.media_url">
-                    <strong>Media URL:</strong>
+                    <strong>Media URL (optional):</strong>
                     <a
                       [href]="question.media_url"
                       target="_blank"
                       >{{ question.media_url }}</a
                     >
                   </p>
+
                   <ng-container *ngIf="question.options?.length">
-                    <p><strong>Additional Choices:</strong></p>
+                    <p><strong>Incorrect Choices:</strong></p>
                     <ul class="options-list">
                       <li *ngFor="let opt of question.options">{{ opt }}</li>
                     </ul>
@@ -134,17 +159,15 @@
   <div class="modal-backdrop" *ngIf="categoryDialog.visible">
     <div class="modal-dialog">
       <h3>
-        {{ categoryDialog.isEdit ? 'Edit Category' : 'Add Category' }}
+        {{ categoryDialog.isEdit ? 'Edit Topic Category' : 'Create New Topic Category' }}
       </h3>
       <form (ngSubmit)="saveCategoryDialog()" #catForm="ngForm">
-        <p
-          style="font-size: 0.90rem; margin-top: -0.5rem; color: #666;"
-        >
-          <span style="color: red;">*</span> Indicates a required field
+        <p class="form-hint">
+          <span class="required-asterisk">*</span> Required field
         </p>
         <div class="form-group">
           <label>
-            Category Name <span class="required-asterisk">*</span>
+            Topic Category Name <span class="required-asterisk">*</span>
           </label>
           <input
             type="text"
@@ -155,7 +178,7 @@
         </div>
         <div class="form-group">
           <label>
-            Color <span class="required-asterisk">*</span>
+            Highlight Color <span class="required-asterisk">*</span>
           </label>
           <select
             [(ngModel)]="categoryDialog.data.color"
@@ -180,7 +203,7 @@
             type="submit"
             [disabled]="catForm.invalid"
           >
-            {{ categoryDialog.isEdit ? 'Save' : 'Add' }}
+            {{ categoryDialog.isEdit ? 'Save Changes' : 'Create Category' }}
           </button>
           <button
             class="toggle-btn"
@@ -197,17 +220,19 @@
   <div class="modal-backdrop" *ngIf="questionDialog.visible">
     <div class="modal-dialog">
       <h3>
-        {{ questionDialog.isEdit ? 'Edit Question' : 'Add Question' }}
+        {{
+          questionDialog.isEdit
+            ? 'Edit Practice Question'
+            : 'Create New Practice Question'
+        }}
       </h3>
       <form (ngSubmit)="saveQuestionDialog()" #qForm="ngForm">
-        <p
-          style="font-size: 0.90rem; margin-top: -0.5rem; color: #666;"
-        >
-          <span style="color: red;">*</span> Indicates a required field
+        <p class="form-hint">
+          <span class="required-asterisk">*</span> Required field
         </p>
         <div class="form-group">
           <label>
-            Category <span class="required-asterisk">*</span>
+            Topic Category <span class="required-asterisk">*</span>
           </label>
           <select
             [(ngModel)]="questionDialog.data.category_id"
@@ -221,7 +246,7 @@
         </div>
         <div class="form-group">
           <label>
-            Question <span class="required-asterisk">*</span>
+            Question Prompt <span class="required-asterisk">*</span>
           </label>
           <input
             type="text"
@@ -232,7 +257,7 @@
         </div>
         <div class="form-group">
           <label>
-            Answer <span class="required-asterisk">*</span>
+            Correct Answer <span class="required-asterisk">*</span>
           </label>
           <input
             type="text"
@@ -244,13 +269,13 @@
             *ngIf="questionDialog.data.type === 'multiple_choice'"
             class="form-hint"
           >
-            This is the correct answer; any extras below will be
-            distractors.
+            Enter the correct answer here; below you can provide incorrect
+            options (distractors).
           </small>
         </div>
         <div class="form-group">
           <label>
-            Type <span class="required-asterisk">*</span>
+            Question Type <span class="required-asterisk">*</span>
           </label>
           <select
             [(ngModel)]="questionDialog.data.type"
@@ -266,10 +291,9 @@
           *ngIf="questionDialog.data.type === 'multiple_choice'"
           class="mc-options"
         >
-          <label>Additional Choices</label>
+          <label>Incorrect Answer Choices</label>
           <small class="form-hint">
-            Enter at least one extra choice—these appear as incorrect
-            distractors.
+            Provide at least one distractor choice.
           </small>
           <div
             *ngFor="
@@ -299,7 +323,7 @@
             type="button"
             (click)="addDialogOption()"
           >
-            + Add Option
+            + Add Choice
           </button>
           <div
             *ngIf="
@@ -307,12 +331,12 @@
             "
             class="error-message"
           >
-            Please add at least one choice.
+            Please add at least one incorrect choice.
           </div>
         </div>
         <div class="form-group">
           <label>
-            Difficulty <span class="required-asterisk">*</span>
+            Difficulty Level <span class="required-asterisk">*</span>
           </label>
           <select
             [(ngModel)]="questionDialog.data.difficulty"
@@ -325,7 +349,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label>Media URL</label>
+          <label>Media URL (optional)</label>
           <input
             type="text"
             [(ngModel)]="questionDialog.data.media_url"
@@ -338,7 +362,11 @@
             type="submit"
             [disabled]="qForm.invalid || isDialogOptionsInvalid()"
           >
-            {{ questionDialog.isEdit ? 'Save' : 'Add' }}
+            {{
+              questionDialog.isEdit
+                ? 'Save Question'
+                : 'Create Practice Question'
+            }}
           </button>
           <button
             class="toggle-btn"
