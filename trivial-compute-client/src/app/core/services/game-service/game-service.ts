@@ -1,10 +1,11 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import {map, Observable} from 'rxjs';
 import {GameResponse, RollResponse} from '../../models/game.model';
 import { MoveResponse } from '../../models/game.model';
 import { TurnResponse } from '../../models/game.model';
 import { GameCreate } from '../../models/game.model';
+import { HttpParams } from '@angular/common/http';
 
 
 @Injectable({
@@ -12,7 +13,6 @@ import { GameCreate } from '../../models/game.model';
 })
 export class GameService {
   private apiUrl = 'http://localhost:8000/games';
-  private apiRoot = 'http://localhost:8000/gameplay';
 
   constructor(private http: HttpClient) {}
 
@@ -28,23 +28,30 @@ export class GameService {
     return this.http.get<TurnResponse>(`${this.apiUrl}/${gameId}/current-turn`);
   }
 
-  movePlayer(gameId: number, playerId: number, destination: [number, number]): Observable<MoveResponse> {
-    return this.http.post<MoveResponse>(`${this.apiUrl}/${gameId}/move`, {
-      player_id: playerId,
-      destination
-    });
-  }
+  movePlayer(gameId: number, playerId: number, destination: [number, number]): Observable<MoveResponse> {const params = new HttpParams()
+    .set('player_id', playerId);
+
+  return this.http.post<MoveResponse>(
+    `${this.apiUrl}/${gameId}/move`,
+    destination,  // send destination as the body
+    { params }
+  );
+}
 
   submitAnswer(gameId: number, playerId: number, categoryId: number, correct: boolean): Observable<TurnResponse> {
-    return this.http.post<TurnResponse>(`${this.apiRoot}/${gameId}/answer`, {
-      player_id: playerId,
-      category_id: categoryId,
-      correct
-    });
+    const params = new HttpParams()
+    .set('player_id', playerId.toString())
+    .set('category_id', categoryId.toString())
+    .set('correct', correct.toString() );
+
+    return this.http.post<TurnResponse>(`${this.apiUrl}/${gameId}/answer`,
+      {},
+     { params }
+    );
   }
 
   rollDice(gameId: number, playerId: number): Observable<RollResponse> {
-    return this.http.post<RollResponse>(`${this.apiRoot}/${gameId}/roll`, null, {
+    return this.http.post<RollResponse>(`${this.apiUrl}/${gameId}/roll`, null, {
       params: { player_id: playerId.toString() }
     });
   }
