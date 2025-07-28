@@ -24,7 +24,7 @@ from ..models.game import MoveResponse, GameCreate, GameResponse, TurnResponse
 from ..dependencies.game import GameServiceType
 from ..dependencies.player import PlayerServiceType
 from ..dependencies.session import SessionServiceType
-from ..utils.board import is_headquarters_square
+from ..utils.board import is_headquarters_square, is_center_square
 from ..utils.movement import get_valid_destinations
 from ..utils.websocket import manager
 from ..utils.session import find_session_player
@@ -241,33 +241,34 @@ async def submit_answer_result(
   Process the result of a player's orally given answer,
   as decided by opponents (correct or incorrect).
 
-  - Validate player's turn
-  - Award chip if correct and keep turn
-  - Check for victory condition
-  - Advance turn only if incorrect
-  - Broadcast events to all clients
-  - Handle turn state synchronization between game and session
+  - Award chip if correct and at HQ (if not already earned)
+  - Check for victory
+  - Require leaving HQ or center after incorrect
+  - Advance turn if incorrect
+  - Sync session and broadcast events
   """
   session = await session_service.get_session(str(game_id))
   if not session:
     raise HTTPException(404, detail="Session not found")
 
-  # Validate it's the player's turn and normalize current_turn
   players = session.get("players", [])
   if not players:
     raise HTTPException(400, detail="No players in game")
 
-  current_index = session.get("current_turn", 0) % len(players)  # Normalize the turn index
-  session["current_turn"] = current_index  # Update the normalized value
+  current_index = session.get("current_turn", 0) % len(players)
+  session["current_turn"] = current_index
 
   current_player = players[current_index]
   if current_player["id"] != player_id:
     raise HTTPException(403, detail="Not this player's turn")
 
-  # Find player in session players list
   session_player = find_session_player(session, player_id)
   if not session_player:
     raise HTTPException(404, detail="Player not found in session")
+
+  position = (session_player["position_x"], session_player["position_y"])
+  at_headquarters = is_headquarters_square(position)
+  at_center = is_center_square(position)
 
   broadcast_data = {
     "event": "answer_result",
@@ -277,18 +278,28 @@ async def submit_answer_result(
     "earned_chip": False,
   }
 
+  chips = session_player.setdefault("chips", [])
+  required_chip_ids = session.get("category_ids", [])
+
   if correct:
-    # Award chip if not already earned
-    chips = session_player.setdefault("chips", [])
-    if category_id not in chips:
+    # Block if player hasn't left HQ/center after incorrect
+    if at_headquarters and session_player.get("must_leave_headquarters"):
+      raise HTTPException(400, detail="Must leave HQ before attempting again")
+    if at_center and session_player.get("must_leave_center"):
+      raise HTTPException(400, detail="Must leave center before attempting again")
+
+    # Award chip if on HQ and not already owned
+    if at_headquarters and category_id not in chips:
       chips.append(category_id)
       broadcast_data["earned_chip"] = True
 
-    # Check victory condition
-    required_chip_ids = session.get("category_ids", [])
-    has_all_chips = sorted(chips) == sorted(required_chip_ids)
+    # Clear must-leave flags
+    session_player["must_leave_headquarters"] = False
+    session_player["must_leave_center"] = False
 
-    if has_all_chips and is_headquarters_square((session_player["position_x"], session_player["position_y"])):
+    # Check victory condition
+    has_all_chips = sorted(chips) == sorted(required_chip_ids)
+    if has_all_chips and at_center:
       session["is_finished"] = True
       await session_service.update_session(str(game_id), session)
       await game_service.finish_game(game_id)
@@ -301,7 +312,6 @@ async def submit_answer_result(
         turn_index=-1  # Game finished
       )
 
-    # Correct answer: keep the same turn
     await session_service.update_session(str(game_id), session)
     await manager.broadcast(str(game_id), broadcast_data)
 
@@ -311,7 +321,12 @@ async def submit_answer_result(
     )
 
   else:
-    # Incorrect answer: advance turn
+    # Incorrect: force player to move off HQ or center
+    if at_headquarters:
+      session_player["must_leave_headquarters"] = True
+    if at_center:
+      session_player["must_leave_center"] = True
+
     next_index = (current_index + 1) % len(players)
     session["current_turn"] = next_index
     await session_service.update_session(str(game_id), session)
@@ -326,6 +341,8 @@ async def submit_answer_result(
       turn_index=next_index
     )
 
+
+
 @router.delete("/{game_id}")
 async def delete_game(
     game_id: int,
@@ -338,6 +355,7 @@ async def delete_game(
         await game_service.delete_game(game_id)
     except GameNotFound:
         raise HTTPException(status_code=404, detail="Game not found")
+
 
 @router.delete("/{game_id}/players")
 async def delete_players_in_game(

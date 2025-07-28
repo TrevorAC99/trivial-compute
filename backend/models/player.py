@@ -44,6 +44,8 @@ class PlayerResponse(BaseModel):
         position_x (int): X-coordinate on the board.
         position_y (int): Y-coordinate on the board.
         chips (List[int]): List of category IDs representing earned chips.
+        must_leave_headquarters (bool): Whether the player must leave HQ before attempting again.
+        must_leave_center (bool): Whether the player must leave the center square before attempting again.
     """
     id: int
     name: str
@@ -51,6 +53,8 @@ class PlayerResponse(BaseModel):
     position_x: int
     position_y: int
     chips: List[int] = []
+    must_leave_headquarters: bool = False
+    must_leave_center: bool = False
 
 
 class ChipResponse(BaseModel):
