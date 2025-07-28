@@ -86,14 +86,24 @@ export class PlayScreen {
 
   submitAnswer(correct: boolean) {
     const currentPlayer = this.currentTurn()?.player;
-    if (currentPlayer && this.currentQuestion()) {
-      this.onAnswer.emit({
-        playerId: currentPlayer.id,
-        categoryId: this.currentQuestion()!.category_id,
-        correct: correct
-      });
+
+    // Prevent submission if not eligible
+    if (
+      !currentPlayer ||
+      this.currentQuestion() === null ||
+      currentPlayer.must_leave_headquarters ||
+      currentPlayer.must_leave_center
+    ) {
+      return;
     }
+
+    this.onAnswer.emit({
+    playerId: currentPlayer.id,
+    categoryId: this.currentQuestion()!.category_id,
+    correct: correct
+    });
   }
+
 
   shouldGetChip(playerId: number): boolean {
     return this.landedPlayerId() === playerId;
