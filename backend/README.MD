@@ -74,8 +74,10 @@ Once Flyway setup is fixed, it will allow standardized migration tracking and ve
 
 Start the FastAPI development server using:
 
-Assuming your current directory is backend, you run:
-uvicorn main:app --reload
+Assuming your current directory is trivial-compute, you run:
+uvicorn backend.main:app --reload
+
+From outside
 
 The server will be available at:
 
