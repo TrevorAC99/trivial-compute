@@ -13,20 +13,15 @@ BOARD_HEIGHT = 9
 
 # Define the colored squares on the board (including HQ squares)
 VALID_SQUARES: Set[Tuple[int, int]] = {
-    # Top section
-    (2,0), (3,0), (4,0), (5,0), (6,0),  # Top row with HQ
-    (2,1), (4,1), (6,1),                 # Second row connections
-
-    # Middle section - horizontal path
-    (0,4), (1,4), (2,4), (3,4), (4,4), (5,4), (6,4), (7,4), (8,4),  # Middle row with HQs
-
-    # Middle section - vertical paths
-    (4,1), (4,2), (4,3),  # Top to middle
-    (4,5), (4,6), (4,7),  # Middle to bottom
-
-    # Bottom section
-    (2,7), (4,7), (6,7),                 # Second-to-last row connections
-    (2,8), (3,8), (4,8), (5,8), (6,8),  # Bottom row with HQ
+    (0,0),(1,0),(2,0),(3,0),(4,0),(5,0),(6,0),(7,0),(8,0),
+    (0,1),                  (4,1),                  (8,1),
+    (0,2),                  (4,2),                  (8,2),
+    (0,3),                  (4,3),                  (8,3),
+    (0,4),(1,4),(2,4),(3,4),(4,4),(5,4),(6,4),(7,4),(8,4),
+    (0,5),                  (4,5),                  (8,5),
+    (0,6),                  (4,6),                  (8,6),
+    (0,7),                  (4,7),                  (8,7),
+    (0,8),(1,8),(2,8),(3,8),(4,8),(5,8),(6,8),(7,8),(8,8),
 }
 
 def is_valid_square(x: int, y: int) -> bool:
@@ -52,7 +47,7 @@ def get_valid_destinations(x: int, y: int, die_roll: int) -> List[Tuple[int, int
     directions = [(-1, 0), (1, 0), (0, -1), (0, 1)]  # Left, Right, Up, Down
     valid_moves = set()
 
-    def dfs(pos: Tuple[int, int], steps_left: int):
+    def dfs(pos: Tuple[int, int], steps_left: int, prevPos: Tuple[int, int]):
         """
         Recursively explore all reachable positions from the current position
         using depth-first search.
@@ -64,13 +59,15 @@ def get_valid_destinations(x: int, y: int, die_roll: int) -> List[Tuple[int, int
 
         for dx, dy in directions:
             nx, ny = pos[0] + dx, pos[1] + dy
+            if nx == prevPos[0] and ny == prevPos[1]:
+                continue
             # Only continue DFS if the next square is a valid colored square
             if 0 <= nx < BOARD_WIDTH and 0 <= ny < BOARD_HEIGHT and is_valid_square(nx, ny):
-                dfs((nx, ny), steps_left - 1)
+                dfs((nx, ny), steps_left - 1, pos)
 
     # Start DFS from the current position (must be a valid square)
     if is_valid_square(x, y):
-        dfs((x, y), die_roll)
+        dfs((x, y), die_roll, (x, y))
 
     # Remove the original position; player must move
     valid_moves.discard((x, y))
