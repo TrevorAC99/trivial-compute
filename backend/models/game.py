@@ -79,7 +79,7 @@ class MoveResponse(BaseModel):
         valid_moves (List[Tuple[int, int]]): Valid positions player could have moved to.
         victory (Optional[bool]): Optional field to indicate if the move caused victory.
     """
-    question: QuestionResponse
+    question: Optional[QuestionResponse]
     category_id: int
     destination: Tuple[int, int]
     valid_moves: List[Tuple[int, int]]

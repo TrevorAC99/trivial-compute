@@ -191,45 +191,43 @@ class QuestionService:
         query = "DELETE FROM questions WHERE id = $1;"
         return await self.db.execute(query, question_id)
 
-    async def get_random_question(self, category_id: int) -> QuestionResponse:
+    async def get_random_question(self, category_code: int) -> QuestionResponse:
         """
         Fetch a random question from a category.
 
         Args:
-            category_id (int): ID of the question category.
+            category_id (int): Code of the question category.
 
         Returns:
             QuestionResponse: The randomly selected question.
         """
+        CATEGORY_CODES_TO_COLORS = {
+            0: '#ff0000',  # Red
+            1: '#00bfff',  # Blue
+            2: '#03f200',  # Green
+            3: '#fff600',  # Yellow
+        }
+        CATEGORY_COLORS_TO_CODES = {
+            '#ff0000': 0,  # Red
+            '#00bfff': 1,  # Blue
+            '#03f200': 2,  # Green
+            '#fff600': 3,  # Yellow
+        }
+        # Map from code (1-4) to hex color
+        category_color = CATEGORY_CODES_TO_COLORS[category_code]
         questions = await self.db.fetch_all(
-            "SELECT * FROM questions WHERE category_id = $1;", category_id
-        )
-
-        if not questions:
-            raise ValueError(f"No questions found for category_id {category_id}")
-
-        selected = random.choice(questions)
-        return QuestionResponse(**selected)
-    
-    async def get_random_question_from_color(self, category_color: str) -> QuestionResponse:
-        """
-        Fetch a random question from a category.
-
-        Args:
-            category_color (str): Color of the question category.
-
-        Returns:
-            QuestionResponse: The randomly selected question.
-        """
-        questions = await self.db.fetch_all(
-            """ select questions.*
+            """ select
+                    questions.*, color
                 from questions
                     inner join categories on questions.category_id = categories.id
                 where categories.color = $1""", category_color
         )
-        
+
         if not questions:
-            raise ValueError(f"No questions found for color {category_color}")
+            raise ValueError(f"No questions found for category_code {category_code}")
 
         selected = random.choice(questions)
-        return QuestionResponse(**selected)
+        # Map from hex color back to code (1-4)
+        tmp = {**selected}
+        tmp['category_id'] = CATEGORY_COLORS_TO_CODES[tmp['color']]
+        return QuestionResponse(**tmp)
