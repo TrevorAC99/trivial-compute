@@ -17,7 +17,7 @@ Endpoints:
 import random
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect, Body, Query
 from typing import Tuple, Dict, Any
-from database.services.board_service import determine_category
+from database.services.board_service import determine_category_color
 from database.services.game_service import GameNotFound
 from ..dependencies.question import QuestionServiceType
 from ..models.game import MoveResponse, GameCreate, GameResponse, TurnResponse, MoveRequest
@@ -104,8 +104,8 @@ async def move_player(
 
     # Perform move
     session_player["position_x"], session_player["position_y"] = destination
-    category_id = await determine_category(destination)
-    question = await question_svc.get_random_question(category_id)
+    category_color = await determine_category_color(destination)
+    question = await question_svc.get_random_question_from_color(category_color)
 
     # Log move
     session.setdefault("moves", []).append({
@@ -120,7 +120,7 @@ async def move_player(
         "event": "player_moved",
         "player_id": player_id,
         "destination": destination,
-        "category_id": category_id,
+        #"category_id": category_id,
         "question": question.dict()
     })
 
@@ -142,7 +142,7 @@ async def move_player(
 
     return MoveResponse(
         question=question,
-        category_id=category_id,
+        category_id=-1, # Dummy value for now
         destination=destination,
         valid_moves=valid,
         victory=victory

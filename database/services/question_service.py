@@ -210,3 +210,26 @@ class QuestionService:
 
         selected = random.choice(questions)
         return QuestionResponse(**selected)
+    
+    async def get_random_question_from_color(self, category_color: str) -> QuestionResponse:
+        """
+        Fetch a random question from a category.
+
+        Args:
+            category_color (str): Color of the question category.
+
+        Returns:
+            QuestionResponse: The randomly selected question.
+        """
+        questions = await self.db.fetch_all(
+            """ select questions.*
+                from questions
+                    inner join categories on questions.category_id = categories.id
+                where categories.color = $1""", category_color
+        )
+        
+        if not questions:
+            raise ValueError(f"No questions found for color {category_color}")
+
+        selected = random.choice(questions)
+        return QuestionResponse(**selected)
