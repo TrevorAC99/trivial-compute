@@ -45,6 +45,9 @@
         <div class="category-header">
           <div class="category-title">
             <span class="category-name">{{ category.name }}</span>
+            <span class="question-count">
+              ({{ getCategoryQuestions(category.id!).length }} Total Questions)
+            </span>
           </div>
           <div class="category-header-actions">
             <button
