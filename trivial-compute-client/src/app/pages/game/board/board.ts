@@ -48,12 +48,14 @@ export class Board implements OnInit, OnDestroy {
     const x = Math.floor(event.offsetX * 2 / squareSize);
     const y = Math.floor(event.offsetY * 2 / squareSize);
 
-    // Check for dice click first
-    if ((x === 0 || x === 8) && (y === 0 || y === 8)) {
-      if (this.currentPlayerId()) {
-        this.diceClick.emit(this.currentPlayerId()!);
+    if (this.validMoveOptions().filter((coord) => (coord.x === x && coord.y === y)).length === 0) {
+      // Check for dice click first
+      if ((x === 0 || x === 8) && (y === 0 || y === 8)) {
+        if (this.currentPlayerId()) {
+          this.diceClick.emit(this.currentPlayerId()!);
+        }
+        return;
       }
-      return;
     }
 
     const horizontal = (event.offsetX * 2) < ((x + 0.5) * squareSize) ? 'left' : 'right';
