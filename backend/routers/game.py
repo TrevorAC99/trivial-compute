@@ -20,7 +20,7 @@ from typing import Tuple, Dict, Any
 from database.services.board_service import determine_category
 from database.services.game_service import GameNotFound
 from ..dependencies.question import QuestionServiceType
-from ..models.game import MoveResponse, GameCreate, GameResponse, TurnResponse
+from ..models.game import MoveResponse, GameCreate, GameResponse, TurnResponse, MoveRequest
 from ..dependencies.game import GameServiceType
 from ..dependencies.player import PlayerServiceType
 from ..dependencies.session import SessionServiceType
@@ -61,7 +61,7 @@ async def create_game(
 async def move_player(
     game_id: int,
     player_id: int,
-    destination: Tuple[int, int],
+    body: MoveRequest,
     player_svc: PlayerServiceType,
     question_svc: QuestionServiceType,
     session_svc: SessionServiceType
@@ -98,6 +98,7 @@ async def move_player(
     # Validate move
     x0, y0 = session_player["position_x"], session_player["position_y"]
     valid = get_valid_destinations(x0, y0, die_roll)
+    destination = body.destination
     if destination not in valid:
         raise HTTPException(status_code=400, detail="Invalid move")
 

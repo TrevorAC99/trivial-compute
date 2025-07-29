@@ -58,6 +58,16 @@ class GameUpdate(BaseModel):
     is_finished: Optional[bool] = None
 
 
+class MoveRequest(BaseModel):
+    """
+    Request schema for a player move.
+
+    Attributes:
+        destination (Tuple[int, int]): Final position after the move.
+    """
+    destination: Tuple[int, int]
+
+
 class MoveResponse(BaseModel):
     """
     Response schema after a player moves.
