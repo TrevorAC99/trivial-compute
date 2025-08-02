@@ -38,7 +38,7 @@
 
         @if (currentQuestion()!.type === 'multiple_choice' && currentQuestion()!.options?.length) {
           <div class="options-section">
-            <p class="options-label">Choose one of:</p>
+            <p class="options-label">Choose the correct answer from the options below:</p>
             <ul class="options-list">
               @for (opt of choiceOptions(); track opt) {
                 <li>{{ opt }}</li>
