@@ -15,10 +15,12 @@ type MediaType = 'image' | 'video' | 'audio' | 'unknown';
   styleUrl: './play-screen.scss'
 })
 export class PlayScreen {
+  choiceOptions = signal<string[]>([]);
   isAnswerVisible = signal(false);
   answeringPlayerId = signal<number | null>(null);
   landedPlayerId = signal<number | null>(null);
   private lastQuestionId: number | null = null;
+
 
   players = input.required<Player[], PlayerResponse[]>({
     transform: (responses: PlayerResponse[]) =>
@@ -58,9 +60,27 @@ export class PlayScreen {
           if (currentPlayer) {
             this.landedPlayerId.set(currentPlayer.id);
           }
+          
+          // Construct the list of question options for multiple choice
+          if (question.type === 'multiple_choice') {
+            const opts = [...(question.options ?? [])];
+            opts.push(question.answer);
+            this.shuffle(opts);
+            this.choiceOptions.set(opts);
+          } else {
+            this.choiceOptions.set([]);
+          }
         }
       }
     });
+  }
+
+  // Show the question options for multiple choice in a random order
+  private shuffle(arr: string[]): void {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
   }
 
   onBoardClick(event: BoardClickEvent) {

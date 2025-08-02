@@ -36,6 +36,17 @@
           </div>
         }
 
+        @if (currentQuestion()!.type === 'multiple_choice' && currentQuestion()!.options?.length) {
+          <div class="options-section">
+            <p class="options-label">Choose one of:</p>
+            <ul class="options-list">
+              @for (opt of choiceOptions(); track opt) {
+                <li>{{ opt }}</li>
+              }
+            </ul>
+          </div>
+        }
+
         <div class="answer-section">
           @if (!isAnswerVisible()) {
             <button class="show-answer-btn"
