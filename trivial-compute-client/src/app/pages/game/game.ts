@@ -32,7 +32,7 @@ export class Game implements OnInit, OnDestroy {
   private readonly updateInterval = 2000; // 2 seconds
   private categories = signal<Category[]>([]);
 
-  gameCategories = [1, 2, 3, 4];
+  gameCategories = signal<number[]>([]);
 
   // Game state signals
   players = signal<RankedPlayer[]>([]);
@@ -74,18 +74,42 @@ export class Game implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.loadCategories();
-    this.initializeGame();
+    // this.initializeGame();
   }
 
   ngOnDestroy() {
     this.cleanup();
   }
 
+  // Mapping of hex color codes to numeric category IDs.
+  // When get_random_question() is called, the question's category_id is remapped
+  // based on the color code of its category. We initialize the game session using
+  // the same ID mapping to ensure consistent lookup of category names and their
+  // corresponding chips.
+  private readonly CATEGORY_COLORS_TO_CODES: Record<string, number> = {
+    '#ff0000': 0,  // Red
+    '#00bfff': 1,  // Blue
+    '#03f200': 2,  // Green
+    '#fff600': 3   // Yellow
+  };
+
   private loadCategories() {
     this.categoryService.getAll()
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (categories) => this.categories.set(categories),
+        next: (categories) => {
+          // Remap category IDs based on their associated hex color values for use during session play.
+          const updatedCategories = categories.map(category => ({
+            ...category,
+            id: this.CATEGORY_COLORS_TO_CODES[category.color.toLowerCase()]
+          }));
+          this.categories.set(updatedCategories);
+          this.gameCategories.set(updatedCategories.map(c => c.id).sort((a, b) => a - b));
+
+          // Initialize the game only after categories are loaded;
+          // this ensures a proper session failure if category_ids.length !== 4
+          this.initializeGame();
+        },
         error: (error) => console.error('Failed to load categories:', error)
       });
   }
@@ -323,7 +347,7 @@ export class Game implements OnInit, OnDestroy {
   }
 
   private initializeGame() {
-    const gameCreate: GameCreate = { category_ids: this.gameCategories };
+    const gameCreate: GameCreate = { category_ids: this.gameCategories() };
 
     this.gameService.createGame(gameCreate)
       .pipe(takeUntil(this.destroy$))

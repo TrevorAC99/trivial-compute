@@ -172,13 +172,13 @@
             </div>
             <div class="player-chips-progress">
               <div class="chips-container">
-                @for (category of gameCategories; track category) {
+                @for (category of gameCategories(); track category) {
                   <div
                     class="chip"
                     [ngClass]="{
                       'collected': hasChip(player, category)
                     }"
-                    [attr.data-category]="category"
+                    [attr.data-category]="category + 1"
                     [attr.aria-label]="'Category ' + getCategoryName(category) + (hasChip(player, category) ? ' collected' : ' not collected')"
                     [title]="getCategoryName(category)"
                   ></div>
