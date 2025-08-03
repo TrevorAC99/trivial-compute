@@ -111,12 +111,15 @@ export class PlayScreen {
   submitAnswer(correct: boolean) {
     const currentPlayer = this.currentTurn()?.player;
 
-    // Prevent submission if not eligible
+    // Prevent submission if not eligible;
+    // with the way the valid moves and rolls work you'd never be able select the current space on you're next turn.
+    // The game rules state that on their next turn, they roll the die and move again, but this was
+    // preventing the player from answering the next question on a different tile.
     if (
       !currentPlayer ||
-      this.currentQuestion() === null ||
-      currentPlayer.must_leave_headquarters ||
-      currentPlayer.must_leave_center
+      this.currentQuestion() === null //||
+      //currentPlayer.must_leave_headquarters ||
+      //currentPlayer.must_leave_center
     ) {
       return;
     }

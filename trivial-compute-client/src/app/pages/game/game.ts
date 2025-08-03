@@ -176,6 +176,11 @@ export class Game implements OnInit, OnDestroy {
   }
 
   addPlayer() {
+    if (this.gameCategories().length !== 4) {
+      alert('You must have exactly 4 categories with questions to start the game.');
+      return;
+    }
+
     if (!this.gameId || !this.formGroup.valid || this.players().length >= 4) return;
 
     const playerName = this.formGroup.controls.playerName.value;
@@ -326,6 +331,8 @@ export class Game implements OnInit, OnDestroy {
 
           if (this.landedOnHeadquarter(playerId) && correct) {
             message += ` and successfully earned a chip!`;
+          } else if (this.landedOnHeadquarter(playerId) && !correct) {
+              message += `. You must leave the headquarters square before another attempt.`;
           }
 
           this.addGameUpdate({

@@ -51,7 +51,6 @@
           @if (!isAnswerVisible()) {
             <button class="show-answer-btn"
                     (click)="showAnswer()"
-                    [disabled]="currentTurn()?.player?.must_leave_headquarters || currentTurn()?.player?.must_leave_center"
                     title="You must leave headquarters or center before answering"
             >Show Answer
             </button>
