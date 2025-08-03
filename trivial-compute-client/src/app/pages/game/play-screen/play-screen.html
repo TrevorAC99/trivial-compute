@@ -38,12 +38,12 @@
 
         @if (currentQuestion()!.type === 'multiple_choice' && currentQuestion()!.options?.length) {
           <div class="options-section">
-            <p class="options-label">Choose the correct answer from the options below:</p>
-            <ul class="options-list">
-              @for (opt of choiceOptions(); track opt) {
-                <li>{{ opt }}</li>
-              }
-            </ul>
+            @for (opt of choiceOptions(); track opt) {
+              <div class="option-line">
+                <span class="option-label">{{ getOptionLetter($index) }}. </span>
+                <span class="option-text">{{ opt }}</span>
+              </div>
+            }
           </div>
         }
 
@@ -75,10 +75,16 @@
           }
         </div>
 
-        @if (shouldGetChip(landedPlayerId()!)) {
-          <div class="chip-info">
-            <p>Answer correctly to earn a chip!</p>
-          </div>
+        @if (shouldGetChip(landedPlayerId()!) && landedOnHeadquarter(landedPlayerId()!)) {
+          @if (playerHasHeadquarterChip(landedPlayerId()!, currentQuestion()!.category_id)) {
+            <div class="chip-info">
+              <p>No chip this time — you already earned the {{ currentQuestion()!.category_name }} chip!</p>
+            </div>
+          } @else {
+              <div class="chip-info">
+                <p>Get this right and the {{ currentQuestion()!.category_name }} chip is yours!</p>
+              </div>
+          }
         }
       </div>
     </div>

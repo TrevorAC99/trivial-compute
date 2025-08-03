@@ -217,7 +217,7 @@ class QuestionService:
         category_color = CATEGORY_CODES_TO_COLORS[category_code]
         questions = await self.db.fetch_all(
             """ select
-                    questions.*, color
+                    questions.*, color, name
                 from questions
                     inner join categories on questions.category_id = categories.id
                 where categories.color = $1""", category_color
@@ -230,4 +230,6 @@ class QuestionService:
         # Map from hex color back to code (1-4)
         tmp = {**selected}
         tmp['category_id'] = CATEGORY_COLORS_TO_CODES[tmp['color']]
+        tmp['category_name'] = tmp['name']
+
         return QuestionResponse(**tmp)

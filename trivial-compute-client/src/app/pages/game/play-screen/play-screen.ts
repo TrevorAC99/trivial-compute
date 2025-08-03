@@ -83,6 +83,10 @@ export class PlayScreen {
     }
   }
 
+  getOptionLetter(index: number): string {
+    return String.fromCharCode(65 + index);
+  }
+
   onBoardClick(event: BoardClickEvent) {
     const currentPlayer = this.currentTurn()?.player;
     if (currentPlayer) {
@@ -124,7 +128,24 @@ export class PlayScreen {
     });
   }
 
+  landedOnHeadquarter(playerId: number): boolean {
+    const headquarters: [number, number][] = [
+      [0, 4], [4, 0], [4, 8], [8, 4]
+    ];
 
+    const player = this.players()?.find(p => p.id === playerId);
+    if (!player) return false;
+
+    return headquarters.some(([x, y]) =>
+      x === player.x && y === player.y
+    );
+  }
+  
+  playerHasHeadquarterChip(playerId: number, categoryId: number): boolean {
+    const player = this.players()?.find(p => p.id === playerId);
+    return !!player && player.chips.has(categoryId);
+  }
+  
   shouldGetChip(playerId: number): boolean {
     return this.landedPlayerId() === playerId;
   }

@@ -292,6 +292,19 @@ export class Game implements OnInit, OnDestroy {
       });
   }
 
+  landedOnHeadquarter(playerId: number): boolean {
+    const headquarters: [number, number][] = [
+      [0, 4], [4, 0], [4, 8], [8, 4]
+    ];
+
+    const player = this.players()?.find(p => p.id === playerId);
+    if (!player) return false;
+
+    return headquarters.some(([x, y]) =>
+      x === player.position_x && y === player.position_y
+    );
+  }
+
   submitAnswer(playerId: number, categoryId: number, correct: boolean) {
     if (!this.gameId) return;
 
@@ -308,10 +321,17 @@ export class Game implements OnInit, OnDestroy {
             correctAnswers: stats.correctAnswers + (correct ? 1 : 0)
           });
 
+          // Add a little more info to the game updates in the case of earning a chip.
+          let message = `${this.getPlayerName(playerId)} answered ${correct ? 'correctly' : 'incorrectly'} in ${this.getCategoryName(categoryId)}`;
+
+          if (this.landedOnHeadquarter(playerId) && correct) {
+            message += ` and successfully earned a chip!`;
+          }
+
           this.addGameUpdate({
             type: 'answer',
             timestamp: new Date(),
-            message: `${this.getPlayerName(playerId)} answered ${correct ? 'correctly' : 'incorrectly'} in ${this.getCategoryName(categoryId)}`,
+            message: message,
             playerId,
             details: { categoryId, correct }
           });
