@@ -311,9 +311,9 @@ export class Board implements OnInit, OnDestroy {
     };
 
     drawSingleChip(Category.Red, Color.Red, 0, 0);
-    drawSingleChip(Category.Yellow, Color.Yellow, 1, 0);
+    drawSingleChip(Category.Blue, Color.Blue, 1, 0);
     drawSingleChip(Category.Green, Color.Green, 0, 1);
-    drawSingleChip(Category.Blue, Color.Blue, 1, 1);
+    drawSingleChip(Category.Yellow, Color.Yellow, 1, 1);
   }
 }
 
