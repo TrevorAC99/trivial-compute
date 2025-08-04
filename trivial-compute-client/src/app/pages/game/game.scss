@@ -9,7 +9,6 @@ $text-color: #1e293b;
 $border-color: #e2e8f0;
 $background-color: #f8fafc;
 
-
 // Mixins
 @mixin card {
   background: white;
@@ -365,7 +364,7 @@ $background-color: #f8fafc;
       font-weight: 600;
       color: $text-color;
     }
-    
+
     .category-tile-row {
       display: flex;
       flex-direction: column;

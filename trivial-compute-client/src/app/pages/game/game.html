@@ -133,7 +133,6 @@
     }
   </div>
 
-
   <!-- Right sidebar with game stats -->
   <div class="game-stats">
     <h3>Game Statistics</h3>
@@ -165,6 +164,7 @@
         <label>Questions</label>
         <span>{{ gameStats().correctAnswers }}/{{ gameStats().questionsAnswered }}</span>
       </div>
+
       <div class="player-stats">
         <h4>Player Progress</h4>
         @for (player of players(); track player.id) {
