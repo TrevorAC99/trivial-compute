@@ -133,6 +133,7 @@
     }
   </div>
 
+
   <!-- Right sidebar with game stats -->
   <div class="game-stats">
     <h3>Game Statistics</h3>
@@ -150,10 +151,20 @@
         <span>{{ gameStats().totalMoves }}</span>
       </div>
       <div class="stat-item">
+        <label>Categories</label>
+        <div class="category-tile-row">
+          @for (category of getCategories(); track category.id) {
+            <div class="category-tile">
+              <span class="color-box" [style.background-color]="category.color"></span>
+              <span class="category-name">{{ category.name }}</span>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="stat-item">
         <label>Questions</label>
         <span>{{ gameStats().correctAnswers }}/{{ gameStats().questionsAnswered }}</span>
       </div>
-
       <div class="player-stats">
         <h4>Player Progress</h4>
         @for (player of players(); track player.id) {

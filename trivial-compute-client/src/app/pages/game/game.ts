@@ -114,12 +114,16 @@ export class Game implements OnInit, OnDestroy {
       });
   }
 
+  // Public Methods
+  getCategories(): Category[] {
+    return this.categories().sort((a, b) => a.id! - b.id!);
+  }
+
   getCategoryName(categoryId: number): string {
     const category = this.categories().find(c => c.id === categoryId);
     return category?.name || `Category ${categoryId}`;
   }
 
-  // Public Methods
   getPlayerName(playerId: number): string {
     const player = this.players().find(p => p.id === playerId);
     return player?.name || 'Unknown';
