@@ -3,6 +3,7 @@ import { Board } from '../board/board';
 import { Player, Color, GridCoordinate, BoardClickEvent } from '../common';
 import { PlayerResponse } from '../../../core/models/player.model';
 import { Question } from '../../../core/models/question.model';
+import { Category } from '../../../core/models/category.model';
 import { GameResponse, TurnResponse } from '../../../core/models/game.model';
 
 type MediaType = 'image' | 'video' | 'audio' | 'unknown';
@@ -21,7 +22,6 @@ export class PlayScreen {
   landedPlayerId = signal<number | null>(null);
   private lastQuestionId: number | null = null;
 
-
   players = input.required<Player[], PlayerResponse[]>({
     transform: (responses: PlayerResponse[]) =>
       responses.map((player, index) => ({
@@ -33,6 +33,8 @@ export class PlayScreen {
         y: player.position_y,
       }))
   });
+
+  categories = input<Category[]>([]);
 
   currentQuestion = input<Question | null>();
   gameState = input<GameResponse | null>();
@@ -151,6 +153,11 @@ export class PlayScreen {
   
   shouldGetChip(playerId: number): boolean {
     return this.landedPlayerId() === playerId;
+  }
+
+  getCategoryName(categoryId: number): string {
+    const category = this.categories().find(c => c.id === categoryId);
+    return category?.name || `Category ${categoryId}`;
   }
 
   getPlayerName(playerId: number): string {

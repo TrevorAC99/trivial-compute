@@ -77,11 +77,11 @@
         @if (shouldGetChip(landedPlayerId()!) && landedOnHeadquarter(landedPlayerId()!)) {
           @if (playerHasHeadquarterChip(landedPlayerId()!, currentQuestion()!.category_id)) {
             <div class="chip-info">
-              <p>No chip this time — you already earned the {{ currentQuestion()!.category_name }} chip!</p>
+              <p>No chip this time — you already earned the {{ getCategoryName(currentQuestion()!.category_id) }} chip!</p>
             </div>
           } @else {
               <div class="chip-info">
-                <p>Get this right and the {{ currentQuestion()!.category_name }} chip is yours!</p>
+                <p>Get this right and the {{ getCategoryName(currentQuestion()!.category_id) }} chip is yours!</p>
               </div>
           }
         }

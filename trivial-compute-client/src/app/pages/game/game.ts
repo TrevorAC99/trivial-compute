@@ -30,8 +30,9 @@ export class Game implements OnInit, OnDestroy {
   private timerInterval?: any;
   private readonly maxGameUpdates = 50;
   private readonly updateInterval = 2000; // 2 seconds
-  private categories = signal<Category[]>([]);
-
+  
+  categories = signal<Category[]>([]);
+  
   gameCategories = signal<number[]>([]);
 
   // Game state signals
