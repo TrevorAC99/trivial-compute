@@ -69,6 +69,21 @@ async def get_question_by_id(
         )
     return QuestionResponse(**question)
 
+@router.get("/random/{category_id}")
+async def get_random_question_by_category_id(
+    category_id: int,
+    service: QuestionServiceType
+) -> QuestionResponse:
+    """
+    Retrieve a random question by its category ID.
+    """
+    question = await service.get_random_question(category_id)
+    if not question:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Question not found"
+        )
+    return question
 
 @router.put("/{question_id}")
 async def update_question(

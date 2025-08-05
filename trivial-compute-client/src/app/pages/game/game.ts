@@ -6,6 +6,7 @@ import { PlayerService } from '../../core/services/player-service/player-service
 import { GameService } from '../../core/services/game-service/game-service';
 import { BoardService } from '../../core/services/board-service/board-service';
 import { CategoryService } from '../../core/services/category-service/category-service';
+import { QuestionService } from '../../core/services/question-service/question-service';
 import { GameRealTimeDataService } from '../../core/services/game-real-time-data-service/game-real-time-data-service';
 import { PlayerCreate, PlayerResponse, RankedPlayer } from '../../core/models/player.model';
 import { GameCreate, GameResponse, GameUpdate, GameStats, RollResponse, TurnResponse, MoveResponse } from '../../core/models/game.model';
@@ -32,7 +33,7 @@ export class Game implements OnInit, OnDestroy {
   private readonly updateInterval = 2000; // 2 seconds
   
   categories = signal<Category[]>([]);
-  
+
   gameCategories = signal<number[]>([]);
 
   // Game state signals
@@ -68,6 +69,7 @@ export class Game implements OnInit, OnDestroy {
     private playerService: PlayerService,
     private gameService: GameService,
     private categoryService: CategoryService,
+    private questionService: QuestionService,
     private realTimeService: GameRealTimeDataService,
     private boardService: BoardService,
     private datePipe: DatePipe,
@@ -315,6 +317,21 @@ export class Game implements OnInit, OnDestroy {
     );
   }
 
+  playerHasHeadquarterChip(playerId: number, categoryId: number): boolean {
+    const player = this.players()?.find(p => p.id === playerId);
+    return !!player && player.chips.includes(categoryId);
+  }
+
+  selectCategory(categoryId: number) {
+    this.questionService.getRandomById(categoryId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response) => {
+          this.currentQuestion.set(response);
+        }
+      });
+  }
+
   submitAnswer(playerId: number, categoryId: number, correct: boolean) {
     if (!this.gameId) return;
 
@@ -334,9 +351,9 @@ export class Game implements OnInit, OnDestroy {
           // Add a little more info to the game updates in the case of earning a chip.
           let message = `${this.getPlayerName(playerId)} answered ${correct ? 'correctly' : 'incorrectly'} in ${this.getCategoryName(categoryId)}`;
 
-          if (this.landedOnHeadquarter(playerId) && correct) {
+          if (this.landedOnHeadquarter(playerId) && !this.playerHasHeadquarterChip(playerId, categoryId) && correct) {
             message += ` and successfully earned a chip!`;
-          } else if (this.landedOnHeadquarter(playerId) && !correct) {
+          } else if (this.landedOnHeadquarter(playerId) && !this.playerHasHeadquarterChip(playerId, categoryId) && !correct) {
               message += `. You must leave the headquarters square before another attempt.`;
           }
 

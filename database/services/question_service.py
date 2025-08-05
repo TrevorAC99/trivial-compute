@@ -230,6 +230,5 @@ class QuestionService:
         # Map from hex color back to code (1-4)
         tmp = {**selected}
         tmp['category_id'] = CATEGORY_COLORS_TO_CODES[tmp['color']]
-        tmp['category_name'] = tmp['name']
 
         return QuestionResponse(**tmp)

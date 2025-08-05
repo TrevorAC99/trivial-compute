@@ -34,6 +34,10 @@ export class QuestionService {
     return this.http.get<Question>(`${this.apiUrl}/${id}`);
   }
 
+  getRandomById(category_id: number): Observable<Question> {
+    return this.http.get<Question>(`${this.apiUrl}/random/${category_id}`);
+  }
+
   /**
    * Create a new question.
    * @param data - The question data to create.

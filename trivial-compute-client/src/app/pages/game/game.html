@@ -122,6 +122,7 @@
       <app-play-screen
         [players]="players()"
         [categories]="categories()"
+        [gameCategories]="gameCategories()"
         [gameState]="gameState()"
         [currentTurn]="currentTurn()"
         [currentQuestion]="currentQuestion()"
@@ -130,6 +131,7 @@
         (onMove)="makeMove($event.playerId, $event.destination)"
         (onRollDice)="rollDice($event)"
         (onAnswer)="submitAnswer($event.playerId, $event.categoryId, $event.correct)"
+        (onSelectCategory)="selectCategory($event.categoryId)"
       />
     }
   </div>

@@ -53,7 +53,6 @@ class QuestionResponse(BaseModel):
     Attributes:
         id (int): Unique identifier of the question.
         category_id (int): Category ID of the question.
-        category_name (Optional[str]): Name assigned to the Category ID of the question (this is an attribute of the response added soley for play-screen.ts convenience).
         question_text (str): Text content of the question.
         answer (str): Correct answer.
         type (QuestionType): Type of question.
@@ -64,7 +63,6 @@ class QuestionResponse(BaseModel):
     """
     id: int
     category_id: int
-    category_name: Optional[str] = None
     question_text: str
     answer: str
     type: QuestionType

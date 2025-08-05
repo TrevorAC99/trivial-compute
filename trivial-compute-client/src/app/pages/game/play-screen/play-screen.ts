@@ -22,6 +22,7 @@ export class PlayScreen {
   landedPlayerId = signal<number | null>(null);
   private lastQuestionId: number | null = null;
 
+
   players = input.required<Player[], PlayerResponse[]>({
     transform: (responses: PlayerResponse[]) =>
       responses.map((player, index) => ({
@@ -35,6 +36,7 @@ export class PlayScreen {
   });
 
   categories = input<Category[]>([]);
+  gameCategories = input<number[]>([]);
 
   currentQuestion = input<Question | null>();
   gameState = input<GameResponse | null>();
@@ -49,6 +51,9 @@ export class PlayScreen {
   onAnswer = output<{playerId: number, categoryId: number, correct: boolean}>();
   onMove = output<{playerId: number, destination: [number, number]}>();
   onRollDice = output<number>();
+
+  showCategoryPrompt = signal(false);
+  onSelectCategory = output<{categoryId: number}>();
 
   constructor() {
     effect(() => {
@@ -96,7 +101,17 @@ export class PlayScreen {
         playerId: currentPlayer.id,
         destination: [event.x, event.y]
       });
+      // After you've made the move; check to see if that move is one that could end the game.
+      const playerChips = this.currentTurn()?.player.chips ?? [];
+      if (event.x ===4 && event.y ===4 && this.gameCategories().every(id => playerChips.includes(id))) {
+        this.showCategoryPrompt.set(true);
+      }
     }
+  }
+
+  selectCategory(categoryId: number) {
+    this.showCategoryPrompt.set(false);
+    this.onSelectCategory.emit({categoryId: categoryId});
   }
 
   onDiceClick(playerId: number) {

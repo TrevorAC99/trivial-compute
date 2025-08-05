@@ -8,6 +8,24 @@
     (diceClick)="onDiceClick($any($event))"
   />
 
+  @if(showCategoryPrompt()) {
+    <div class="question-overlay">
+      <div class="question-card">
+        <h3>Select a Category for {{ getPlayerName(landedPlayerId()!) }}</h3>
+        <div class="category-list">
+          @for (category of categories(); track category) {
+            <button
+              class="category-button"
+              (click)="selectCategory(category.id!)"
+            >
+              {{ category.name }}
+            </button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
   @if (currentQuestion()) {
     <div class="question-overlay">
       <div class="question-card">
