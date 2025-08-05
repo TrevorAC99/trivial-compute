@@ -1,5 +1,11 @@
 <div class="editor-page">
+  <div class="editor-header-bar">
+    <button class="editor-button primary" (click)="navigateHome()">
+      ← Back to Home
+    </button>
+  </div>
   <div class="editor-header">
+    <img src="favicon.ico" alt="Trivial Compute Logo" width="48" height="48" style="margin-bottom: 12px;" />
     <h1>Trivial Compute: Question Editor</h1>
     <p>
       Create and organize question banks to customize practice and assessments
@@ -8,10 +14,10 @@
   </div>
 
   <div class="action-buttons">
-    <button class="toggle-btn" (click)="openCategoryDialog()">
+    <button class="editor-button primary" (click)="openCategoryDialog()">
       + Create New Category
     </button>
-    <button class="toggle-btn" (click)="openQuestionDialog()">
+    <button class="editor-button primary" (click)="openQuestionDialog()">
       + Create New Question
     </button>
   </div>
@@ -46,13 +52,13 @@
           <div class="category-title">
             <span class="category-name">{{ category.name }}</span>
             <span class="question-count">
-              ({{ getCategoryQuestions(category.id!).length }} Total Questions)
+              {{ getCategoryQuestions(category.id!).length }} Total Question(s)
             </span>
           </div>
           <div class="category-header-actions">
             <button
               type="button"
-              class="toggle-btn"
+              class="editor-button primary"
               (click)="toggleCategorySection(category.id!)"
             >
               {{
@@ -62,13 +68,13 @@
               }}
             </button>
             <button
-              class="toggle-btn"
+              class="editor-button primary"
               (click)="openCategoryDialog(category)"
             >
               Edit
             </button>
             <button
-              class="toggle-btn"
+              class="editor-button primary"
               (click)="confirmDeleteCategory(category.id!)"
             >
               Delete
@@ -97,7 +103,7 @@
                   <div class="question-header-actions">
                     <button
                       type="button"
-                      class="toggle-btn small"
+                      class="editor-button secondary"
                       (click)="toggleQuestionSection(question.id!)"
                     >
                       {{
@@ -107,13 +113,13 @@
                       }}
                     </button>
                     <button
-                      class="toggle-btn"
+                      class="editor-button primary"
                       (click)="openQuestionDialog(question)"
                     >
                       Edit
                     </button>
                     <button
-                      class="toggle-btn"
+                      class="editor-button primary"
                       (click)="confirmDeleteQuestion(question.id!)"
                     >
                       Delete
@@ -202,14 +208,14 @@
         </div>
         <div class="modal-actions">
           <button
-            class="toggle-btn"
+            class="editor-button primary"
             type="submit"
             [disabled]="catForm.invalid"
           >
             {{ categoryDialog.isEdit ? 'Save Changes' : 'Create New Category' }}
           </button>
           <button
-            class="toggle-btn"
+            class="editor-button primary"
             type="button"
             (click)="closeCategoryDialog()"
           >
@@ -314,7 +320,7 @@
               required
             />
             <button
-              class="toggle-btn small"
+              class="editor-button secondary"
               type="button"
               (click)="removeDialogOption(i)"
             >
@@ -322,7 +328,7 @@
             </button>
           </div>
           <button
-            class="toggle-btn small"
+            class="editor-button secondary"
             type="button"
             (click)="addDialogOption()"
           >
@@ -361,7 +367,7 @@
         </div>
         <div class="modal-actions">
           <button
-            class="toggle-btn"
+            class="editor-button primary"
             type="submit"
             [disabled]="qForm.invalid || isDialogOptionsInvalid()"
           >
@@ -372,7 +378,7 @@
             }}
           </button>
           <button
-            class="toggle-btn"
+            class="editor-button primary"
             type="button"
             (click)="closeQuestionDialog()"
           >

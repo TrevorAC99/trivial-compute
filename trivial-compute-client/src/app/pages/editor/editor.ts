@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of, Observable } from 'rxjs';
+import { Router } from '@angular/router';
 import { Category } from '../../core/models/category.model';
 import { Question } from '../../core/models/question.model';
 import { CategoryService } from '../../core/services/category-service/category-service';
@@ -46,12 +47,17 @@ export class Editor implements OnInit {
 
   constructor(
     private categoryService: CategoryService,
-    private questionService: QuestionService
+    private questionService: QuestionService,
+    private router: Router
   ) {}
 
   ngOnInit(): void {
     this.loadCategories();
     this.loadQuestions();
+  }
+
+  navigateHome() {
+    this.router.navigate(['/']);
   }
 
   loadCategories(): void {
