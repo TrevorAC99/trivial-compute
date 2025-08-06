@@ -8,7 +8,7 @@
     (diceClick)="onDiceClick($any($event))"
   />
 
-  @if(showCategoryPrompt()) {
+  @if((landedOnCenter(landedPlayerId()!) && playerHasAllHeadquarterChips() || this.noQuestionCase) && !currentQuestion()) {
     <div class="question-overlay">
       <div class="question-card">
         <h3>Select a Category for {{ getPlayerName(landedPlayerId()!) }}</h3>
@@ -16,7 +16,7 @@
           @for (category of categories(); track category) {
             <button
               class="category-button"
-              (click)="selectCategory(category.id!)"
+              (click)="submitCenterCategory(category.id!)"
             >
               {{ category.name }}
             </button>

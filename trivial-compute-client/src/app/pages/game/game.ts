@@ -322,10 +322,27 @@ export class Game implements OnInit, OnDestroy {
     return !!player && player.chips.includes(categoryId);
   }
 
+  landedOnCenter(playerId: number): boolean {
+    const player = this.players()?.find(p => p.id === playerId);
+    if (!player) return false;
+    return player.position_x === 4 && player.position_y === 4;
+  }
+  
+  playerHasAllHeadquarterChips(): boolean {
+    const playerChips = this.currentTurn()?.player.chips ?? [];
+
+    if (this.gameCategories().every(id => playerChips.includes(id))) {
+      if (!this.currentTurn()?.player.must_leave_center) {
+        return true;
+      } else if (this.currentTurn()?.player.must_leave_center) {
+        return false; //TODO
+      }
+    }
+    return false;
+  }
+
   selectCategory(categoryId: number) {
-    this.questionService.getRandomById(categoryId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
+    this.questionService.getRandomById(categoryId).subscribe({
         next: (response) => {
           this.currentQuestion.set(response);
         }
@@ -355,6 +372,10 @@ export class Game implements OnInit, OnDestroy {
             message += ` and successfully earned a chip!`;
           } else if (this.landedOnHeadquarter(playerId) && !this.playerHasHeadquarterChip(playerId, categoryId) && !correct) {
               message += `. You must leave the headquarters square before another attempt.`;
+          }
+          
+          if (this.landedOnCenter(playerId) && this.playerHasAllHeadquarterChips() && !correct) {
+              message += `. You must leave the center square before another attempt.`;
           }
 
           this.addGameUpdate({

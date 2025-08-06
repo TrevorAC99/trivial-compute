@@ -52,11 +52,13 @@ export class PlayScreen {
   onMove = output<{playerId: number, destination: [number, number]}>();
   onRollDice = output<number>();
 
-  showCategoryPrompt = signal(false);
   onSelectCategory = output<{categoryId: number}>();
+  noQuestionCase: boolean = false;
 
   constructor() {
     effect(() => {
+      this.noQuestionCase = false;
+
       const question = this.currentQuestion();
       if (question?.id !== this.lastQuestionId) {
         this.isAnswerVisible.set(false);
@@ -78,6 +80,8 @@ export class PlayScreen {
             this.choiceOptions.set([]);
           }
         }
+      } else if (this.landedOnCenter(this.currentTurn()?.player.id) && this.playerHasAllHeadquarterChips() && !question) {
+          this.noQuestionCase = true;
       }
     });
   }
@@ -101,17 +105,7 @@ export class PlayScreen {
         playerId: currentPlayer.id,
         destination: [event.x, event.y]
       });
-      // After you've made the move; check to see if that move is one that could end the game.
-      const playerChips = this.currentTurn()?.player.chips ?? [];
-      if (event.x ===4 && event.y ===4 && this.gameCategories().every(id => playerChips.includes(id))) {
-        this.showCategoryPrompt.set(true);
-      }
     }
-  }
-
-  selectCategory(categoryId: number) {
-    this.showCategoryPrompt.set(false);
-    this.onSelectCategory.emit({categoryId: categoryId});
   }
 
   onDiceClick(playerId: number) {
@@ -148,6 +142,25 @@ export class PlayScreen {
     });
   }
 
+  landedOnCenter(playerId: number): boolean {
+    const player = this.players()?.find(p => p.id === playerId);
+    if (!player) return false;
+    return player.x === 4 && player.y === 4;
+  }
+  
+  playerHasAllHeadquarterChips(): boolean {
+    const playerChips = this.currentTurn()?.player.chips ?? [];
+
+    if (this.gameCategories().every(id => playerChips.includes(id))) {
+      if (!this.currentTurn()?.player.must_leave_center) {
+        return true;
+      } else if (this.currentTurn()?.player.must_leave_center) {
+        return false; //TODO
+      }
+    }
+    return false;
+  }
+  
   landedOnHeadquarter(playerId: number): boolean {
     const headquarters: [number, number][] = [
       [0, 4], [4, 0], [4, 8], [8, 4]
@@ -166,6 +179,10 @@ export class PlayScreen {
     return !!player && player.chips.has(categoryId);
   }
   
+  submitCenterCategory(categoryId: number) {
+    this.onSelectCategory.emit({categoryId: categoryId})
+  }
+
   shouldGetChip(playerId: number): boolean {
     return this.landedPlayerId() === playerId;
   }

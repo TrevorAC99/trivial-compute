@@ -128,16 +128,19 @@ async def move_player(
 
     # Victory check
     victory = False
-    if is_headquarters_square(destination):
-        player_chips = session_player.get("chips", [])
-        if sorted(player_chips) == sorted(session.get("category_ids", [])):
-            session["is_finished"] = True
-            await session_svc.update_session(str(game_id), {"is_finished": True})
-            await manager.broadcast(str(game_id), {
-                "event": "victory",
-                "player_id": player_id
-            })
-            victory = True
+    # Only use submit_answer_result() to trigger victory. 
+    # Otherwise, simply landing on the center square with all chips would win the game 
+    # without requiring the player to answer the final question correctly.
+    #if is_center_square(destination):
+    #    player_chips = session_player.get("chips", [])
+    #    if sorted(player_chips) == sorted(session.get("category_ids", [])):
+    #        session["is_finished"] = True
+    #        await session_svc.update_session(str(game_id), {"is_finished": True})
+    #        await manager.broadcast(str(game_id), {
+    #            "event": "victory",
+    #            "player_id": player_id
+    #        })
+    #        victory = True
 
     session.pop("last_roll", None)  # Prevent move reuse
     await session_svc.update_session(str(game_id), session)
