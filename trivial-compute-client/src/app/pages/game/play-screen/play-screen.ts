@@ -52,12 +52,12 @@ export class PlayScreen {
   onMove = output<{playerId: number, destination: [number, number]}>();
   onRollDice = output<number>();
 
-  onSelectCategory = output<{categoryId: number}>();
-  noQuestionCase: boolean = false;
+  onSelectFinalCategory = output<{categoryId: number}>();
+  victoryAttempt: boolean = false;
 
   constructor() {
     effect(() => {
-      this.noQuestionCase = false;
+      this.victoryAttempt = false;
 
       const question = this.currentQuestion();
       if (question?.id !== this.lastQuestionId) {
@@ -81,7 +81,7 @@ export class PlayScreen {
           }
         }
       } else if (this.landedOnCenter(this.currentTurn()?.player.id) && this.playerHasAllHeadquarterChips() && !question) {
-          this.noQuestionCase = true;
+          this.victoryAttempt = true;
       }
     });
   }
@@ -180,7 +180,7 @@ export class PlayScreen {
   }
   
   submitCenterCategory(categoryId: number) {
-    this.onSelectCategory.emit({categoryId: categoryId})
+    this.onSelectFinalCategory.emit({categoryId: categoryId})
   }
 
   shouldGetChip(playerId: number): boolean {

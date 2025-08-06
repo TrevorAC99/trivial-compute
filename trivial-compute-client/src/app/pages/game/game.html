@@ -131,7 +131,7 @@
         (onMove)="makeMove($event.playerId, $event.destination)"
         (onRollDice)="rollDice($event)"
         (onAnswer)="submitAnswer($event.playerId, $event.categoryId, $event.correct)"
-        (onSelectCategory)="selectCategory($event.categoryId)"
+        (onSelectFinalCategory)="submitFinalCategory($event.categoryId)"
       />
     }
   </div>

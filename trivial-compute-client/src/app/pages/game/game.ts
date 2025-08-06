@@ -335,13 +335,14 @@ export class Game implements OnInit, OnDestroy {
       if (!this.currentTurn()?.player.must_leave_center) {
         return true;
       } else if (this.currentTurn()?.player.must_leave_center) {
-        return false; //TODO
+        return false; //TODO 
       }
     }
     return false;
   }
 
-  selectCategory(categoryId: number) {
+  submitFinalCategory(categoryId: number) {
+    // get a random question from the selected category name.
     this.questionService.getRandomById(categoryId).subscribe({
         next: (response) => {
           this.currentQuestion.set(response);
@@ -365,17 +366,26 @@ export class Game implements OnInit, OnDestroy {
             correctAnswers: stats.correctAnswers + (correct ? 1 : 0)
           });
 
+          const player = this.players().find(p => p.id === playerId);
+          const chips = player?.chips?.length ?? 0;
           // Add a little more info to the game updates in the case of earning a chip.
           let message = `${this.getPlayerName(playerId)} answered ${correct ? 'correctly' : 'incorrectly'} in ${this.getCategoryName(categoryId)}`;
 
           if (this.landedOnHeadquarter(playerId) && !this.playerHasHeadquarterChip(playerId, categoryId) && correct) {
-            message += ` and successfully earned a chip!`;
+            // if they have 3 chips already and obtaining the 4th, conmmunicate that they can go to the center now.
+            if (chips === 3) {
+              message += ` and successfully earned a chip! Make your way back to the center for an attempt at victory!`
+            } else { // since the chips have not been updated yet we'd need to account for them being about to obtain another.
+              message += ` and successfully earned a chip! ${Math.max(0, this.gameCategories().length - (chips + 1))} more to go!`;
+            }
           } else if (this.landedOnHeadquarter(playerId) && !this.playerHasHeadquarterChip(playerId, categoryId) && !correct) {
               message += `. You must leave the headquarters square before another attempt.`;
           }
           
           if (this.landedOnCenter(playerId) && this.playerHasAllHeadquarterChips() && !correct) {
               message += `. You must leave the center square before another attempt.`;
+          } else if (this.landedOnCenter(playerId) && this.playerHasAllHeadquarterChips() && correct) {
+            message += ` at the center square!`
           }
 
           this.addGameUpdate({

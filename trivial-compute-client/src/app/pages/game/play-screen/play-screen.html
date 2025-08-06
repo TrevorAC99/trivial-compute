@@ -8,7 +8,7 @@
     (diceClick)="onDiceClick($any($event))"
   />
 
-  @if((landedOnCenter(landedPlayerId()!) && playerHasAllHeadquarterChips() || this.noQuestionCase) && !currentQuestion()) {
+  @if((landedOnCenter(landedPlayerId()!) && playerHasAllHeadquarterChips() || this.victoryAttempt) && !currentQuestion()) {
     <div class="question-overlay">
       <div class="question-card">
         <h3>Select a Category for {{ getPlayerName(landedPlayerId()!) }}</h3>
