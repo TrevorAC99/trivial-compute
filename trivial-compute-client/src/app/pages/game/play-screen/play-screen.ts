@@ -80,7 +80,9 @@ export class PlayScreen {
             this.choiceOptions.set([]);
           }
         }
-      } else if (this.landedOnCenter(this.currentTurn()?.player.id) && this.playerHasAllHeadquarterChips() && !question) {
+      }
+
+      if (this.landedOnCenter(this.currentTurn()?.player.id) && this.playerHasAllHeadquarterChips() && !question) {
           this.victoryAttempt = true;
       }
     });

@@ -131,16 +131,18 @@ async def move_player(
     # Only use submit_answer_result() to trigger victory. 
     # Otherwise, simply landing on the center square with all chips would win the game 
     # without requiring the player to answer the final question correctly.
-    #if is_center_square(destination):
-    #    player_chips = session_player.get("chips", [])
-    #    if sorted(player_chips) == sorted(session.get("category_ids", [])):
-    #        session["is_finished"] = True
-    #        await session_svc.update_session(str(game_id), {"is_finished": True})
-    #        await manager.broadcast(str(game_id), {
-    #            "event": "victory",
-    #            "player_id": player_id
-    #        })
-    #        victory = True
+    """
+    if is_center_square(destination):
+        player_chips = session_player.get("chips", [])
+        if sorted(player_chips) == sorted(session.get("category_ids", [])):
+            session["is_finished"] = True
+            await session_svc.update_session(str(game_id), {"is_finished": True})
+            await manager.broadcast(str(game_id), {
+                "event": "victory",
+                "player_id": player_id
+            })
+            victory = True
+    """
 
     session.pop("last_roll", None)  # Prevent move reuse
     await session_svc.update_session(str(game_id), session)
@@ -330,8 +332,17 @@ async def submit_answer_result(
     # Incorrect: force player to move off HQ or center
     if at_headquarters:
       session_player["must_leave_headquarters"] = True
+    # If a player moves off a headquarters square and then answers the next question incorrectly,
+    # they should be allowed to retry the headquarters square on their following turn.
+    elif not at_headquarters and session_player.get("must_leave_headquarters"):
+      session_player["must_leave_headquarters"] = False
+    
     if at_center:
       session_player["must_leave_center"] = True
+    # If a player moves off a center square and then answers the next question incorrectly,
+    # they should be allowed to retry the center square on their following turn.
+    elif not at_center and session_player.get("must_leave_center"):
+      session_player["must_leave_center"] = False
 
     next_index = (current_index + 1) % len(players)
     session["current_turn"] = next_index
