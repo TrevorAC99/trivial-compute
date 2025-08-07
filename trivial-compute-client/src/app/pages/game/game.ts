@@ -286,11 +286,18 @@ export class Game implements OnInit, OnDestroy {
             totalMoves: stats.totalMoves + 1
           });
 
+
+          let message = `${this.getPlayerName(playerId)} moved to (${destination.join(', ')})`;
+
+          if (this.landedOnRollAgain(destination)) {
+            message += ` Roll again!`
+          }
+
           // Add move to game updates
           this.addGameUpdate({
             type: 'move',
             timestamp: new Date(),
-            message: `${this.getPlayerName(playerId)} moved to (${destination.join(', ')})`,
+            message: message,
             playerId,
             details: { destination }
           });
@@ -302,6 +309,16 @@ export class Game implements OnInit, OnDestroy {
         },
         error: (error) => console.error('Failed to move player:', error)
       });
+  }
+
+  landedOnRollAgain(destination: [number, number]): boolean {
+    const roll_again: [number, number][] = [
+      [0, 0], [0, 8], [8, 8], [8, 0]
+    ];
+
+    return roll_again.some(([x, y]) =>
+      x === destination[0] && y === destination[1]
+    );
   }
 
   landedOnHeadquarter(playerId: number): boolean {
