@@ -597,6 +597,9 @@ export class Game implements OnInit, OnDestroy {
     }
 
     this.destroy$.next();
+    setTimeout(() => {
+      window.location.reload();
+    }, 5000);
   }
 
   private addGameUpdate(update: GameUpdate) {
