@@ -10,7 +10,7 @@ describe('Editor', () => {
     await TestBed.configureTestingModule({
       imports: [Editor]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(Editor);
     component = fixture.componentInstance;

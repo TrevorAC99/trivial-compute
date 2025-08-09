@@ -3,10 +3,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, of, Observable } from 'rxjs';
 import { Router } from '@angular/router';
-import { Category } from '../../core/models/category.model';
-import { Question } from '../../core/models/question.model';
-import { CategoryService } from '../../core/services/category-service/category-service';
-import { QuestionService } from '../../core/services/question-service/question-service';
+import { Category } from '@core/models/category.model';
+import { Question } from '@core/models/question.model';
+import { CategoryService } from '@core/services/category-service/category-service';
+import { QuestionService } from '@core/services/question-service/question-service';
 import { Color } from '../game/common';
 
 @Component({
@@ -49,7 +49,7 @@ export class Editor implements OnInit {
     private categoryService: CategoryService,
     private questionService: QuestionService,
     private router: Router
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadCategories();
@@ -169,9 +169,9 @@ export class Editor implements OnInit {
     const op: Observable<Category> = this.categoryDialog.isEdit
       ? this.categoryService.update(d.id!, d as Category)
       : this.categoryService.create({
-          name: d.name,
-          color: d.color,
-        } as Category);
+        name: d.name,
+        color: d.color,
+      } as Category);
     op.subscribe(() => {
       this.loadCategories();
       this.closeCategoryDialog();

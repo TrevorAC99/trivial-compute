@@ -1,5 +1,5 @@
 import { Injectable, NgZone } from '@angular/core';
-import { Observable, Subject } from 'rxjs';
+import { Subject } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -9,7 +9,7 @@ export class GameRealTimeDataService {
   private messagesSubject = new Subject<any>();
   public messages$ = this.messagesSubject.asObservable();
 
-  constructor(private ngZone: NgZone) {}
+  constructor(private ngZone: NgZone) { }
 
   connect(gameId: number): void {
     if (this.socket) {

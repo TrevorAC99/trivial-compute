@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { PlayerResponse} from '../../models/player.model';
-import { ChipResponse } from '../../models/player.model';
-import { PlayerCreate } from '../../models/player.model';
+import { PlayerResponse } from '@core/models/player.model';
+import { ChipResponse } from '@core/models/player.model';
+import { PlayerCreate } from '@core/models/player.model';
 
 
 @Injectable({

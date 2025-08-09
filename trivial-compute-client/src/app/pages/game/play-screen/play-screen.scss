@@ -21,6 +21,7 @@
   cursor: pointer;
   transition: transform 0.1s;
 }
+
 .category-button:hover {
   transform: scale(1.03);
 }
@@ -75,9 +76,9 @@
       min-width: 1.5rem;
     }
 
-    .option-text {
-    }
+    .option-text {}
   }
+
   .chip-info {
     margin-top: 1rem;
     text-align: center;

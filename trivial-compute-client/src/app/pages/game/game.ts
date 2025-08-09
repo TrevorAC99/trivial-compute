@@ -2,16 +2,16 @@ import { Component, OnInit, OnDestroy, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PlayScreen } from './play-screen/play-screen';
 import { DatePipe, NgClass } from '@angular/common';
-import { PlayerService } from '../../core/services/player-service/player-service';
-import { GameService } from '../../core/services/game-service/game-service';
-import { BoardService } from '../../core/services/board-service/board-service';
-import { CategoryService } from '../../core/services/category-service/category-service';
-import { QuestionService } from '../../core/services/question-service/question-service';
-import { GameRealTimeDataService } from '../../core/services/game-real-time-data-service/game-real-time-data-service';
-import { PlayerCreate, PlayerResponse, RankedPlayer } from '../../core/models/player.model';
-import { GameCreate, GameResponse, GameUpdate, GameStats, RollResponse, TurnResponse, MoveResponse } from '../../core/models/game.model';
-import { Question } from '../../core/models/question.model';
-import { Category } from '../../core/models/category.model';
+import { PlayerService } from '@core/services/player-service/player-service';
+import { GameService } from '@core/services/game-service/game-service';
+import { BoardService } from '@core/services/board-service/board-service';
+import { CategoryService } from '@core/services/category-service/category-service';
+import { QuestionService } from '@core/services/question-service/question-service';
+import { GameRealTimeDataService } from '@core/services/game-real-time-data-service/game-real-time-data-service';
+import { PlayerCreate, RankedPlayer } from '@core/models/player.model';
+import { GameCreate, GameResponse, GameUpdate, GameStats, RollResponse, TurnResponse, MoveResponse } from '@core/models/game.model';
+import { Question } from '@core/models/question.model';
+import { Category } from '@core/models/category.model';
 import { takeUntil, takeWhile } from 'rxjs/operators';
 import { interval, Subject } from 'rxjs';
 import { GridCoordinate } from './common';
@@ -31,7 +31,7 @@ export class Game implements OnInit, OnDestroy {
   private timerInterval?: any;
   private readonly maxGameUpdates = 50;
   private readonly updateInterval = 2000; // 2 seconds
-  
+
   categories = signal<Category[]>([]);
 
   gameCategories = signal<number[]>([]);
@@ -73,7 +73,7 @@ export class Game implements OnInit, OnDestroy {
     private realTimeService: GameRealTimeDataService,
     private boardService: BoardService,
     private datePipe: DatePipe,
-  ) {}
+  ) { }
 
   ngOnInit() {
     this.loadCategories();
@@ -171,7 +171,7 @@ export class Game implements OnInit, OnDestroy {
     return chips ? chips.map(c => this.getCategoryName(c)).join(', ') : '';
   }
 
-    // Game Actions
+  // Game Actions
   startGame() {
     if (!this.gameId || this.players().length < 2) return;
 
@@ -228,7 +228,7 @@ export class Game implements OnInit, OnDestroy {
     if (newIndex < 0 || newIndex >= currentPlayers.length) return;
 
     [currentPlayers[playerIndex], currentPlayers[newIndex]] =
-    [currentPlayers[newIndex], currentPlayers[playerIndex]];
+      [currentPlayers[newIndex], currentPlayers[playerIndex]];
 
     currentPlayers.forEach((player, index) => {
       player.rank = index + 1;
@@ -344,7 +344,7 @@ export class Game implements OnInit, OnDestroy {
     if (!player) return false;
     return player.position_x === 4 && player.position_y === 4;
   }
-  
+
   playerHasAllHeadquarterChips(): boolean {
     const playerChips = this.currentTurn()?.player.chips ?? [];
 
@@ -361,10 +361,10 @@ export class Game implements OnInit, OnDestroy {
   submitFinalCategory(categoryId: number) {
     // get a random question from the selected category name.
     this.questionService.getRandomById(categoryId).subscribe({
-        next: (response) => {
-          this.currentQuestion.set(response);
-        }
-      });
+      next: (response) => {
+        this.currentQuestion.set(response);
+      }
+    });
   }
 
   submitAnswer(playerId: number, categoryId: number, correct: boolean) {
@@ -389,18 +389,18 @@ export class Game implements OnInit, OnDestroy {
           let message = `${this.getPlayerName(playerId)} answered ${correct ? 'correctly' : 'incorrectly'} in ${this.getCategoryName(categoryId)}`;
 
           if (this.landedOnHeadquarter(playerId) && !this.playerHasHeadquarterChip(playerId, categoryId) && correct) {
-            // if they have 3 chips already and obtaining the 4th, conmmunicate that they can go to the center now.
+            // if they have 3 chips already and obtaining the 4th, communicate that they can go to the center now.
             if (chips === 3) {
               message += ` and successfully earned a chip! Make your way back to the center for an attempt at victory!`
             } else { // since the chips have not been updated yet we'd need to account for them being about to obtain another.
               message += ` and successfully earned a chip! ${Math.max(0, this.gameCategories().length - (chips + 1))} more to go!`;
             }
           } else if (this.landedOnHeadquarter(playerId) && !this.playerHasHeadquarterChip(playerId, categoryId) && !correct) {
-              message += `. You must leave the headquarters square before another attempt.`;
+            message += `. You must leave the headquarters square before another attempt.`;
           }
-          
+
           if (this.landedOnCenter(playerId) && this.playerHasAllHeadquarterChips() && !correct) {
-              message += `. You must leave the center square before another attempt.`;
+            message += `. You must leave the center square before another attempt.`;
           } else if (this.landedOnCenter(playerId) && this.playerHasAllHeadquarterChips() && correct) {
             message += ` at the center square!`
           }

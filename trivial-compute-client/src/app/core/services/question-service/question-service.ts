@@ -2,11 +2,11 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Question } from '../../models/question.model';
+import { Question } from '@core/models/question.model';
 import { Observable } from 'rxjs';
 
 @Injectable({
-  providedIn: 'root' 
+  providedIn: 'root'
 })
 export class QuestionService {
   // The base URL for all question-related API requests.
@@ -15,7 +15,7 @@ export class QuestionService {
   private apiUrl = 'http://localhost:8000/questions';
 
   // Inject Angular's HttpClient to make HTTP requests
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   /**
    * Fetch all questions from the backend.

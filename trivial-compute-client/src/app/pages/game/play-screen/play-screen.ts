@@ -1,10 +1,10 @@
 import { Component, input, output, signal, effect } from '@angular/core';
 import { Board } from '../board/board';
 import { Player, Color, GridCoordinate, BoardClickEvent } from '../common';
-import { PlayerResponse } from '../../../core/models/player.model';
-import { Question } from '../../../core/models/question.model';
-import { Category } from '../../../core/models/category.model';
-import { GameResponse, TurnResponse } from '../../../core/models/game.model';
+import { PlayerResponse } from '@core/models/player.model';
+import { Question } from '@core/models/question.model';
+import { Category } from '@core/models/category.model';
+import { GameResponse, TurnResponse } from '@core/models/game.model';
 
 type MediaType = 'image' | 'video' | 'audio' | 'unknown';
 
@@ -21,7 +21,6 @@ export class PlayScreen {
   answeringPlayerId = signal<number | null>(null);
   landedPlayerId = signal<number | null>(null);
   private lastQuestionId: number | null = null;
-
 
   players = input.required<Player[], PlayerResponse[]>({
     transform: (responses: PlayerResponse[]) =>
@@ -48,11 +47,11 @@ export class PlayScreen {
       moves ? moves.map(([x, y]) => ({ x, y } as GridCoordinate)) : []
   });
 
-  onAnswer = output<{playerId: number, categoryId: number, correct: boolean}>();
-  onMove = output<{playerId: number, destination: [number, number]}>();
+  onAnswer = output<{ playerId: number, categoryId: number, correct: boolean }>();
+  onMove = output<{ playerId: number, destination: [number, number] }>();
   onRollDice = output<number>();
 
-  onSelectFinalCategory = output<{categoryId: number}>();
+  onSelectFinalCategory = output<{ categoryId: number }>();
   victoryAttempt: boolean = false;
 
   constructor() {
@@ -69,7 +68,7 @@ export class PlayScreen {
           if (currentPlayer) {
             this.landedPlayerId.set(currentPlayer.id);
           }
-          
+
           // Construct the list of question options for multiple choice
           if (question.type === 'multiple_choice') {
             const opts = [...(question.options ?? [])];
@@ -83,7 +82,7 @@ export class PlayScreen {
       }
 
       if (this.landedOnCenter(this.currentTurn()?.player.id) && this.playerHasAllHeadquarterChips() && !question) {
-          this.victoryAttempt = true;
+        this.victoryAttempt = true;
       }
     });
   }
@@ -138,9 +137,9 @@ export class PlayScreen {
     }
 
     this.onAnswer.emit({
-    playerId: currentPlayer.id,
-    categoryId: this.currentQuestion()!.category_id,
-    correct: correct
+      playerId: currentPlayer.id,
+      categoryId: this.currentQuestion()!.category_id,
+      correct: correct
     });
   }
 
@@ -149,7 +148,7 @@ export class PlayScreen {
     if (!player) return false;
     return player.x === 4 && player.y === 4;
   }
-  
+
   playerHasAllHeadquarterChips(): boolean {
     const playerChips = this.currentTurn()?.player.chips ?? [];
 
@@ -162,7 +161,7 @@ export class PlayScreen {
     }
     return false;
   }
-  
+
   landedOnHeadquarter(playerId: number): boolean {
     const headquarters: [number, number][] = [
       [0, 4], [4, 0], [4, 8], [8, 4]
@@ -175,14 +174,14 @@ export class PlayScreen {
       x === player.x && y === player.y
     );
   }
-  
+
   playerHasHeadquarterChip(playerId: number, categoryId: number): boolean {
     const player = this.players()?.find(p => p.id === playerId);
     return !!player && player.chips.has(categoryId);
   }
-  
+
   submitCenterCategory(categoryId: number) {
-    this.onSelectFinalCategory.emit({categoryId: categoryId})
+    this.onSelectFinalCategory.emit({ categoryId: categoryId })
   }
 
   shouldGetChip(playerId: number): boolean {

@@ -1,10 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { GameService } from '../../core/services/game-service/game-service';
-import { Observable } from 'rxjs';
-import { GameResponse } from '../../core/models/game.model';
+import { ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-home',
@@ -17,12 +14,9 @@ export class Home implements OnInit {
 
   constructor(
     private router: Router,
-  ) {
-  }
+  ) { }
 
-  ngOnInit() {
-
-  }
+  ngOnInit() { }
 
   navigateToNewGame() {
     this.router.navigate(['/game']);

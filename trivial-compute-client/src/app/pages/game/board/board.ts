@@ -166,7 +166,7 @@ export class Board implements OnInit, OnDestroy {
   private drawValidMoves(time: number) {
     const { ctx, boardSize: { squareSize, lineWidth } } = this;
 
-    this.validMoveOptions().forEach(({x, y}) => {
+    this.validMoveOptions().forEach(({ x, y }) => {
       const circle = new Path2D();
       const circleRadius = squareSize * 0.25 + squareSize * 0.25 * (Math.sin(time / 300) / 3 + 0.5);
       circle.arc((x + 0.5) * squareSize, (y + 0.5) * squareSize, circleRadius, 0, Math.PI * 2);

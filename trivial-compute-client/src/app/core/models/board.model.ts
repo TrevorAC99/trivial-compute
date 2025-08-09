@@ -1,4 +1,4 @@
-import { PlayerResponse} from './player.model';
+import { PlayerResponse } from './player.model';
 
 export interface BoardState {
   players: PlayerResponse[];

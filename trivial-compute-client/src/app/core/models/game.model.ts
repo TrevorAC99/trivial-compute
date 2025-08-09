@@ -1,20 +1,15 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
-import {PlayScreen} from '../../pages/game/play-screen/play-screen';
-import {ReactiveFormsModule} from '@angular/forms';
-import {DatePipe} from '@angular/common';
-import {Subject} from 'rxjs';
-import {PlayerResponse} from './player.model';
+import { PlayerResponse } from './player.model';
 
 export interface GameCreate {
   category_ids: number[];
 }
 
 export interface GameResponse {
-    id: number;
-    current_turn: number;
-    is_finished: boolean;
-    category_ids: number[];
-    players: PlayerResponse[];
+  id: number;
+  current_turn: number;
+  is_finished: boolean;
+  category_ids: number[];
+  players: PlayerResponse[];
 }
 
 export interface TurnResponse {

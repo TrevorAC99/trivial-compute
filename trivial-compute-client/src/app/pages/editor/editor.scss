@@ -37,18 +37,22 @@ textarea {
     color 0.2s ease;
   cursor: pointer;
 }
+
 .toggle-btn:hover {
   background: #c8dfff;
   border-color: #1e4ea8;
   color: #1e4ea8;
 }
+
 .toggle-btn:active {
   background: #aecaff;
 }
+
 .toggle-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
 .toggle-btn.small {
   padding: 0.2rem 0.6rem;
   font-size: 0.8rem;
@@ -57,26 +61,31 @@ textarea {
 .editor-page {
   padding: 0 2rem;
 }
+
 .editor-header {
   text-align: center;
   margin: 3rem 0 2rem;
 }
+
 .editor-header h1 {
   font-size: 2.5rem;
   font-weight: 700;
   margin-bottom: 0.75rem;
   color: #222;
 }
+
 .editor-header p {
   font-size: 1.2rem;
   color: #666;
   max-width: 700px;
   margin: 0 auto;
 }
+
 .action-buttons {
   text-align: center;
   margin: 2rem 0;
 }
+
 .action-buttons button {
   margin: 0 0.5rem;
 }
@@ -88,6 +97,7 @@ textarea {
   overflow: hidden;
   margin: 1.5rem 0;
 }
+
 .bubble-section .section-header {
   display: flex;
   align-items: center;
@@ -97,6 +107,7 @@ textarea {
   padding: 0.75rem 1rem;
   cursor: pointer;
 }
+
 .bubble-section .section-header .section-toggle {
   display: flex;
   align-items: center;
@@ -104,6 +115,7 @@ textarea {
   font-weight: 600;
   color: #2563eb;
 }
+
 .bubble-section .section-header .section-toggle .arrow {
   width: 0;
   height: 0;
@@ -113,9 +125,11 @@ textarea {
   margin-right: 0.75rem;
   transition: transform 0.25s ease;
 }
+
 .bubble-section .section-header .section-toggle .arrow.open {
   transform: rotate(90deg);
 }
+
 .bubble-section .section-header .section-description {
   flex: 1;
   margin-left: 1rem;
@@ -123,6 +137,7 @@ textarea {
   font-size: 1rem;
   max-width: 50ch;
 }
+
 .bubble-section .bubble-content {
   background: #fff;
   padding: 0 1rem;
@@ -130,6 +145,7 @@ textarea {
   overflow: hidden;
   transition: max-height 0.4s ease, padding 0.3s ease;
 }
+
 .bubble-section.open .bubble-content {
   max-height: 2000px;
   padding: 1rem;
@@ -146,6 +162,7 @@ textarea {
 .category-block {
   @extend %bubble-base;
 }
+
 .category-block .category-header {
   display: flex;
   align-items: center;
@@ -153,15 +170,18 @@ textarea {
   padding: 0.75rem 1rem;
   border-bottom: 1px solid #c4d7ee;
 }
+
 .category-block .category-title {
   font-size: 1.125rem;
   font-weight: 600;
   color: #2563eb;
+
   .question-count {
     font-size: 0.9rem;
     color: #666;
   }
 }
+
 .category-block .category-header-actions {
   display: flex;
   align-items: center;
@@ -171,6 +191,7 @@ textarea {
 .question-block {
   @extend %bubble-base;
 }
+
 .question-block .question-header {
   display: flex;
   align-items: center;
@@ -180,42 +201,49 @@ textarea {
   font-weight: 600;
   color: #2563eb;
 }
+
 .question-block .question-header .question-title {
   flex: 1 1 300px;
   max-width: 70%;
   font-size: 1rem;
   word-break: break-word;
 }
+
 .question-block .question-header-actions {
   display: flex;
   gap: 0.5rem;
   flex-shrink: 0;
   flex-wrap: wrap;
 }
+
 .question-block .question-details {
   max-height: 0;
   overflow: hidden;
   padding: 0 1rem;
   transition: max-height 0.4s ease, padding 0.4s ease;
 }
+
 .question-block .question-details.open {
   max-height: 800px;
   padding: 1rem;
 }
+
 .question-block .question-details p {
   margin: 0.25rem 0;
   color: #333;
 }
+
 .question-block .question-details a {
   color: #2563eb;
   text-decoration: underline;
 }
 
-.category-block > .bubble-content {
+.category-block>.bubble-content {
   max-height: 400px;
   overflow-y: auto;
   padding-right: 0.5rem;
 }
+
 .category-block .question-list {
   max-height: 300px;
   overflow-y: auto;
@@ -231,6 +259,7 @@ textarea {
   justify-content: center;
   z-index: 1000;
 }
+
 .modal-dialog {
   background: #fff;
   border-radius: 8px;
@@ -239,20 +268,24 @@ textarea {
   max-width: 500px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
+
 .modal-dialog h3 {
   margin-top: 0;
   color: #2563eb;
   font-size: 1.25rem;
   font-weight: 600;
 }
+
 .modal-dialog .form-group {
   margin-bottom: 1rem;
 }
+
 .modal-dialog .form-group label {
   display: block;
   margin-bottom: 0.25rem;
   font-weight: 500;
 }
+
 .modal-dialog .form-group input,
 .modal-dialog .form-group select {
   width: 100%;
@@ -261,30 +294,36 @@ textarea {
   border-radius: 4px;
   font-size: 0.95rem;
 }
+
 .modal-dialog .form-group .form-hint {
   color: #666;
   font-size: 0.85rem;
   margin-top: 0.25rem;
 }
+
 .modal-dialog .form-group .error-message {
   color: red;
   font-size: 0.85rem;
   margin-top: 0.25rem;
 }
+
 .modal-dialog .mc-options {
   max-width: 400px;
   margin: 0.5rem 0;
 }
+
 .modal-dialog .mc-options .option-row {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
+
 .modal-dialog .mc-options .option-row input {
   flex: 0 1 250px;
   max-width: 250px;
 }
+
 .modal-dialog .modal-actions {
   display: flex;
   justify-content: flex-end;
@@ -297,6 +336,7 @@ textarea {
   padding-left: 1.25rem;
   list-style-type: disc;
 }
+
 .options-list li {
   margin-bottom: 0.25rem;
   color: #555;

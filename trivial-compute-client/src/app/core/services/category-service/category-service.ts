@@ -2,7 +2,7 @@
 
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Category } from '../../models/category.model';
+import { Category } from '@core/models/category.model';
 import { Observable } from 'rxjs';
 
 @Injectable({
@@ -15,7 +15,7 @@ export class CategoryService {
   private baseUrl = 'http://localhost:8000/categories';
 
   // Inject Angular's HttpClient to perform HTTP operations
-  constructor(private http: HttpClient) {}
+  constructor(private http: HttpClient) { }
 
   /**
    * Fetch all categories from the backend.

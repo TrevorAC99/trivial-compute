@@ -21,9 +21,11 @@ $background-color: #f8fafc;
     width: 6px;
     height: 6px;
   }
+
   &::-webkit-scrollbar-track {
     background: $background-color;
   }
+
   &::-webkit-scrollbar-thumb {
     background: #94a3b8;
     border-radius: 3px;
@@ -43,7 +45,8 @@ $background-color: #f8fafc;
 }
 
 // Shared Panel Styles
-.game-updates, .game-stats {
+.game-updates,
+.game-stats {
   @include card;
   height: calc(100vh - 48px);
   display: flex;
@@ -81,9 +84,18 @@ $background-color: #f8fafc;
     border-radius: 8px;
     background: $background-color;
 
-    &.move { border-left: 4px solid $primary-color; }
-    &.roll { border-left: 4px solid $secondary-color; }
-    &.answer { border-left: 4px solid $success-color; }
+    &.move {
+      border-left: 4px solid $primary-color;
+    }
+
+    &.roll {
+      border-left: 4px solid $secondary-color;
+    }
+
+    &.answer {
+      border-left: 4px solid $success-color;
+    }
+
     &.victory {
       border-left: 4px solid $accent-color;
       background: rgba($accent-color, 0.05);
@@ -110,7 +122,8 @@ $background-color: #f8fafc;
       color: #64748b;
       padding-left: 16px;
 
-      .destination, .category {
+      .destination,
+      .category {
         display: inline-block;
         padding: 2px 8px;
         background: rgba($primary-color, 0.1);
@@ -213,6 +226,7 @@ $background-color: #f8fafc;
           &.rank-btn {
             color: $primary-color;
             background: transparent;
+
             &:hover:not(:disabled) {
               background: rgba($primary-color, 0.1);
               transform: translateY(-1px);
@@ -222,6 +236,7 @@ $background-color: #f8fafc;
           &.remove-btn {
             color: $danger-color;
             background: transparent;
+
             &:hover {
               background: rgba($danger-color, 0.1);
               transform: translateY(-1px);

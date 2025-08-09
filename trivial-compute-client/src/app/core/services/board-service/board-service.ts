@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { PlayerResponse } from '../../models/player.model';
+import { PlayerResponse } from '@core/models/player.model';
 
 
 export interface BoardState {

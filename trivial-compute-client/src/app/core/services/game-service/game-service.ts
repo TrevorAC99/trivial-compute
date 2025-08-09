@@ -1,10 +1,10 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { map, Observable } from 'rxjs';
-import { GameResponse, RollResponse } from '../../models/game.model';
-import { MoveResponse } from '../../models/game.model';
-import { TurnResponse } from '../../models/game.model';
-import { GameCreate } from '../../models/game.model';
+import { Observable } from 'rxjs';
+import { GameResponse, RollResponse } from '@core/models/game.model';
+import { MoveResponse } from '@core/models/game.model';
+import { TurnResponse } from '@core/models/game.model';
+import { GameCreate } from '@core/models/game.model';
 import { HttpParams } from '@angular/common/http';
 
 

@@ -85,19 +85,28 @@ body {
   &.primary {
     background: $primary-color;
     color: white;
-    &:hover { background: darken($primary-color, 10%); }
+
+    &:hover {
+      background: darken($primary-color, 10%);
+    }
   }
 
   &.secondary {
     background: lighten($primary-color, 45%);
     color: $primary-color;
-    &:hover { background: lighten($primary-color, 40%); }
+
+    &:hover {
+      background: lighten($primary-color, 40%);
+    }
   }
 
   &.tertiary {
     background: lighten($secondary-color, 45%);
     color: $secondary-color;
-    &:hover { background: lighten($secondary-color, 40%); }
+
+    &:hover {
+      background: lighten($secondary-color, 40%);
+    }
   }
 
   &:disabled {

@@ -10,7 +10,7 @@ describe('PlayScreen', () => {
     await TestBed.configureTestingModule({
       imports: [PlayScreen]
     })
-    .compileComponents();
+      .compileComponents();
 
     fixture = TestBed.createComponent(PlayScreen);
     component = fixture.componentInstance;
