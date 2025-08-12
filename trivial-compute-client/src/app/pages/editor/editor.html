@@ -14,7 +14,7 @@
   </div>
 
   <div class="action-buttons">
-    <button class="editor-button primary" (click)="openCategoryDialog()">
+    <button class="editor-button primary" (click)="openCategoryDialog()" [disabled]="categories.length >= 4">
       + Create New Category
     </button>
     <button class="editor-button primary" (click)="openQuestionDialog()">
